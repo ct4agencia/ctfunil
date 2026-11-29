@@ -14,7 +14,7 @@ export type FunnelStats = { visitas: number; interacoes: number; leads: number; 
 
 const METRICS = [
   { key: "visitas", label: "Visitas", detail: "Sessões que abriram o funil", icon: Eye },
-  { key: "interacoes", label: "Interações", detail: "Chegaram à primeira pergunta", icon: MousePointerClick },
+  { key: "interacoes", label: "Interações", detail: "Avançaram do primeiro card", icon: MousePointerClick },
   { key: "leads", label: "Leads", detail: "Contatos capturados", icon: Users },
   { key: "conclusoes", label: "Conclusões", detail: "Chegaram à última etapa", icon: ClipboardCheck },
 ] as const;

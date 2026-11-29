@@ -84,41 +84,72 @@ async function hydratedAtDisponivel(issues?: MetricsIssue[], client?: ReturnType
   return false;
 }
 
+/** Roda `fn` sobre os itens com no máximo `limite` chamadas ao mesmo tempo. */
+async function emLotes<T, R>(itens: T[], limite: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const saida: R[] = new Array(itens.length);
+  let proximo = 0;
+  await Promise.all(Array.from({ length: Math.min(limite, itens.length) }, async () => {
+    while (proximo < itens.length) {
+      const i = proximo++;
+      saida[i] = await fn(itens[i]);
+    }
+  }));
+  return saida;
+}
+
+type ContagemFunil = { visitantes: number; respostas: number; leads: number; conclusoes: number };
+
+/**
+ * Contagem EXATA de um funil, com a mesma regra do relatório (funnelMetrics):
+ * RPC `funnel_metrics_agg` (migration 0019), 1ª resposta = passou do 1º card
+ * (firstQ = 1, regra do Luca de 06/08) e conclusão = chegou à última lâmina
+ * ativa. Sem a RPC, cai em COUNT no banco.
+ */
+async function contagemExata(sb: ReturnType<typeof createAdminClient>, slug: string, lastI: number, usaHidratacao: boolean): Promise<ContagemFunil> {
+  try {
+    const { data, error } = await sb.rpc("funnel_metrics_agg", {
+      p_slug: slug, p_from: null, p_to: null, p_first_q: 1, p_second_q: 1_000_000, p_last_i: lastI,
+    });
+    if (!error && Array.isArray(data) && data.length) {
+      const r = data[0] as Record<string, unknown>;
+      return { visitantes: Number(r.visitantes ?? 0), respostas: Number(r.respostas ?? 0), leads: Number(r.leads ?? 0), conclusoes: Number(r.conclusoes ?? 0) };
+    }
+  } catch {
+    /* sem a RPC: COUNT abaixo */
+  }
+  const contar = async (minStep?: number) => {
+    let q = sb.from("funnel_sessions").select("*", { count: "exact", head: true }).eq("funnel_slug", slug);
+    if (usaHidratacao) q = q.not("hydrated_at", "is", null);
+    if (minStep !== undefined) q = q.gte("max_step_reached", minStep);
+    const { count } = await q;
+    return count ?? 0;
+  };
+  const [visitantes, respostas, conclusoes, leads] = await Promise.all([contar(), contar(1), contar(lastI), realLeadCount(slug, undefined, undefined, sb)]);
+  return { visitantes, respostas, leads, conclusoes };
+}
+
 export async function dashboardMetrics(): Promise<DashboardMetrics> {
   const sb = createAdminClient();
   const usaHidratacao = await hydratedAtDisponivel();
   const soHidratadas = <T>(q: T): T => (usaHidratacao ? (q as { not: (a: string, b: string, c: null) => T }).not("hydrated_at", "is", null) : q);
-  // ANTES: ~5 queries POR funil (17×5 ≈ 85). AGORA: 4 queries agregadas + JS.
   const sinceDaily = new Date(Date.now() - 7 * 86400000).toISOString();
-  const [funRes, sessRes, leadRes, dailyRes] = await Promise.all([
+  const [funRes, dailyRes] = await Promise.all([
     sb.from("funnels").select("slug,name,steps,settings").order("updated_at", { ascending: false }),
-    // Visitante = hidratou (hydrated_at not null) — mesma regra do funnelMetrics.
-    soHidratadas(sb.from("funnel_sessions").select("funnel_slug,max_step_reached")).limit(100000),
-    sb.from("funnel_leads").select("funnel_slug").limit(100000),
     soHidratadas(sb.from("funnel_sessions").select("created_at")).gte("created_at", sinceDaily).limit(100000),
   ]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const funis = (funRes.data ?? []) as any[];
 
-  const sessByFunnel = new Map<string, number[]>();
-  for (const s of sessRes.data ?? []) {
-    const slug = s.funnel_slug as string;
-    let arr = sessByFunnel.get(slug);
-    if (!arr) { arr = []; sessByFunnel.set(slug, arr); }
-    arr.push((s.max_step_reached as number) ?? 0);
-  }
-  const leadsByFunnel = new Map<string, number>();
-  for (const l of leadRes.data ?? []) { const slug = l.funnel_slug as string; leadsByFunnel.set(slug, (leadsByFunnel.get(slug) ?? 0) + 1); }
+  // Contagens EXATAS por funil (28/11). Antes, as sessões e os leads vinham como
+  // linhas (`.limit(100000)`), mas o PostgREST devolve no máximo 1.000 linhas:
+  // os totais paravam em ~1.000 sessões e funis com milhares de visitas
+  // apareciam com 0 nos cartões de Meus funis. Agora é a mesma conta do relatório.
+  const contagens = await emLotes(funis, 10, (f) => contagemExata(sb, f.slug, stageIdx(f).lastI, usaHidratacao));
 
   let totalSessoes = 0, totalRespostas = 0, totalLeads = 0, totalConclusoes = 0;
   const porFunil: DashboardMetrics["porFunil"] = [];
   funis.forEach((f, i) => {
-    const idx = stageIdx(f);
-    const ms = sessByFunnel.get(f.slug) ?? [];
-    const visitantes = ms.length;
-    const respostas = ms.filter((x) => x >= idx.firstQ).length;
-    const conclusoes = ms.filter((x) => x >= idx.lastI).length;
-    const leads = leadsByFunnel.get(f.slug) ?? 0;
+    const { visitantes, respostas, leads, conclusoes } = contagens[i];
     totalSessoes += visitantes; totalRespostas += respostas;
     totalLeads += leads; totalConclusoes += conclusoes;
     porFunil.push({ slug: f.slug, name: f.name, sessoes: visitantes, pct: 0, color: DONUT_COLORS[i % DONUT_COLORS.length], respostas, leads, conclusoes });
