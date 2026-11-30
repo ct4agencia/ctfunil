@@ -23,21 +23,27 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .prog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .seg{height:4px;border-radius:9px;background:var(--fume);overflow:hidden}
 .seg i{display:block;height:100%;width:0;background:var(--act);border-radius:9px;transition:width .32s cubic-bezier(.4,0,.2,1)}
-/* Pontuação fixa no topo (caixa "Sua pontuação é" do cdb-src-aluizo) */
-.score{display:flex;justify-content:center;margin-top:10px}
-.score[hidden]{display:none}
-.score span{display:inline-flex;align-items:baseline;gap:6px;background:#FFF4EC;border:1px solid #FF883E;border-radius:12px;padding:6px 14px;color:#09090B;font-size:12px;line-height:1.3}
-.score b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-.score.pop span{animation:pop .48s ease-out}
-@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+/* Placar e recompensa compartilham a mesma faixa, acima do conteúdo. */
+.points-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;max-width:410px;margin:9px auto 0}
+.points-row[hidden]{display:none}
+.score,.toast{min-height:44px;display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:13px;line-height:1.15}
+.score{background:#fff5e7;color:#59331e;border:1px solid #ddaa73}
+.score .thing,.toast .thing{width:25px;height:25px}
+.score .score-copy,.toast .toast-copy{display:grid;gap:2px;font-size:11px;font-weight:650}
+.score b,.toast b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.score.pop b{animation:count-up .38s cubic-bezier(.2,.8,.3,1.35)}
+@keyframes count-up{from{transform:scale(.84);opacity:.68}to{transform:scale(1);opacity:1}}
+.toast{background:#e4f6e9;color:#154a2b;border:1px solid #a7d3b3;pointer-events:none;opacity:0;transform:translateY(-5px);transition:opacity .18s,transform .24s}
+.toast.show{opacity:1;transform:translateY(0);animation:reward-in .34s cubic-bezier(.2,.7,.2,1.25)}
+@keyframes reward-in{from{opacity:0;transform:translateY(-6px) scale(.94)}to{opacity:1;transform:none}}
 main{max-width:1100px;margin:0 auto;padding:24px 24px 140px}
 .screen{animation:in .24s cubic-bezier(0,0,.2,1)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .q{max-width:560px;margin:0 auto}
 h1,h2,h3{margin:0 0 10px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance;color:var(--cream);text-align:center}
-h1{font-size:clamp(26px,7vw,40px);font-weight:700}
-h2{font-size:clamp(23px,6.2vw,32px);font-weight:600}
-h3{font-size:19px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+h1{font-size:clamp(26px,7vw,40px);font-weight:800}
+h2{font-size:clamp(23px,6.2vw,32px);font-weight:800}
+h3{font-size:19px;font-weight:800;line-height:1.3;letter-spacing:-.01em}
 .hl{color:var(--rose2)}
 .wa{color:#1F8A4C;font-weight:600}
 .center{text-align:center}
@@ -61,7 +67,19 @@ h3{font-size:19px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .rd{width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(58,37,34,.45);flex:none;display:grid;place-items:center}
 .opt.on .rd{background:#fff;border-color:#fff;color:var(--act)}
 .rd svg{width:13px;height:13px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid2 .opt{position:relative;display:grid;grid-template-rows:66px 1fr;justify-items:center;align-items:center;gap:5px;min-height:128px;padding:12px 8px;text-align:center}
+.grid2 .opt>.thing,.grid2 .opt .ic.im,.grid2 .opt .ic.im img{width:66px;height:66px}
+.grid2 .opt .ol{font-size:14px;font-weight:680;max-width:100%;overflow-wrap:anywhere}
+.grid2 .opt .rd{position:absolute;right:8px;top:8px;width:16px;height:16px}
+.grid2 .opt .rd svg{width:10px;height:10px}
+.options .thing,.options .ic.im img,.options .tile .im img{animation:icon-in .48s cubic-bezier(.2,.65,.34,1.3) both}
+.options button:nth-child(2){--icon-delay:55ms}
+.options button:nth-child(3){--icon-delay:110ms}
+.options button:nth-child(4){--icon-delay:165ms}
+.options button:nth-child(5){--icon-delay:220ms}
+.options button :is(.thing,.ic.im img,.tile .im img){animation-delay:var(--icon-delay,0ms)}
+@keyframes icon-in{from{opacity:.45;transform:translateY(8px) scale(.83) rotate(-6deg)}to{opacity:1;transform:none}}
 .tile{background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:20px;padding:10px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:10px;color:var(--cream);transition:box-shadow .12s ease,transform .1s ease}
 .tile:hover{box-shadow:inset 0 0 0 1px rgba(58,37,34,.3)}
 .tile:active{transform:scale(.98)}
@@ -95,6 +113,10 @@ h3{font-size:19px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
 .anl img.on{opacity:1;transform:none}
 label.f{display:block;font-weight:500;font-size:15px;margin:16px 0 8px;color:var(--ink2)}
 .in{width:100%;height:56px;border-radius:14px;border:0;box-shadow:inset 0 0 0 1px rgba(58,37,34,.2);background:var(--opt);padding:0 16px;font-size:16px;color:var(--cream)}
+.phone{display:flex;align-items:center;min-height:56px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(58,37,34,.2);background:var(--opt)}
+.phone:focus-within{box-shadow:inset 0 0 0 2px var(--cream)}
+.phone-prefix{padding:0 13px;border-right:1px solid var(--line);font-weight:750;white-space:nowrap}
+.phone .in{min-width:0;background:none;box-shadow:none;padding-left:12px;outline:none}
 .in::placeholder{color:var(--ink3)}
 .in:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--cream)}
 .err{color:var(--rose2);font-size:13px;margin-top:8px;min-height:18px}
@@ -109,25 +131,28 @@ label.f{display:block;font-weight:500;font-size:15px;margin:16px 0 8px;color:var
 .start{display:block;width:55%;max-width:240px;margin:14px auto 0;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;animation:pulse 1.6s ease-in-out infinite}
 .start img{display:block;width:100%;height:auto}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-/* Aviso "Você ganhou +N pontos": topo, centro, 3 s, verde como no cdb-src-aluizo */
-.toast{position:absolute;left:50%;top:calc(100% + 4px);pointer-events:none;transform:translate(-50%,-10px);opacity:0;z-index:20;background:#E9FFF1;color:#1D592C;border:1px solid #B2E1C3;box-shadow:0 10px 25px -10px rgba(0,0,0,.25);font-weight:600;font-size:14px;border-radius:12px;padding:10px 16px;white-space:nowrap;max-width:88%;transition:transform .32s cubic-bezier(.2,.9,.3,1.2),opacity .2s ease}
-.toast.show{transform:translate(-50%,0);opacity:1}
 .cta-bar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:linear-gradient(180deg,rgba(244,230,226,0),var(--bg) 35%);padding:22px 16px calc(16px + env(safe-area-inset-bottom));border-top:1px solid rgba(58,37,34,.06)}
 .cta-bar[hidden]{display:none}
 .cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:520px;margin:0 auto;min-height:56px;border:0;border-radius:99px;background:var(--act);color:#fff;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-decoration:none;text-align:center;padding:0 18px;transition:opacity .12s ease,transform .1s ease}
+.cta{position:relative;overflow:hidden;isolation:isolate;animation:cta-pulse 2.5s ease-in-out infinite}
+.cta::after{content:"";position:absolute;inset:0;width:28%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-120%) skewX(-22deg);animation:cta-shine 2.5s ease-in-out infinite}
+@keyframes cta-pulse{0%,65%,100%{scale:1;box-shadow:0 3px 8px #a85a5530}30%{scale:1.025;box-shadow:0 7px 20px #a85a5555}}
+@keyframes cta-shine{0%,12%{transform:translateX(-120%) skewX(-22deg)}55%,100%{transform:translateX(480%) skewX(-22deg)}}
 .cta:hover{opacity:.92}.cta:active{transform:scale(.98)}
 .cta svg{width:16px;height:16px;flex:none}
 :focus-visible{outline:2px solid var(--act);outline-offset:2px}
 @media (max-width:380px){main{padding:20px 16px 140px}.hero{margin:-20px -16px -140px;padding:20px 16px 40px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.anl img{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important} .cta::after{animation:none!important}.anl img{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <header><div class="hin">
   <div class="prog" id="prog"><div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div></div>
-  <div class="score" id="score" hidden><span>Sua pontuação é: <b id="scoreN"></b></span></div>
+  <div class="points-row" id="pointsRow" hidden>
+    <div class="score" id="score"><img class="thing" src="img/thiings/star.webp" width="25" height="25" alt=""><span class="score-copy">Sua pontuação<b id="scoreN">0 pontos</b></span></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"><img class="thing" src="img/thiings/sparkle.webp" width="25" height="25" alt=""><span class="toast-copy">Você ganhou<b id="toastN"></b></span></div>
+  </div>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </header>
 <main id="app" aria-live="polite"></main>
 <div class="cta-bar" id="ctabar" hidden></div>
@@ -187,7 +212,7 @@ const Q = [
   {id:'motivo', pts:8, title:'Por que você<br><span class="hl">deseja</span> aprender?', opts:[['Quero um novo passatempo','timer'],['Quero produzir para mim','emoji-1f496'],['Quero presentear pessoas','gift-box'],['Quero vender e ter uma renda','money-bag']]},
   {id:'impede', pts:8, title:'O que te impede <span class="hl">hoje</span>?', opts:[['Falta de dinheiro','thumbs-down'],['Não sei por onde começar','emoji-1f937-200d-2640-fe0f'],['Medo de perder meu tempo','emoji-1f62c'],['Falta de apoio','broken-heart']]},
   {id:'explicacao', pts:10, img:true, title:'Como você prefere <span class="hl">acompanhar</span> uma explicação?', opts:[['Lendo o passo a passo','explicaPasso'],['Vendo fotos de cada etapa','explicaFotos'],['Assistindo alguém fazer','explicaVideo'],['Com imagens e explicações juntas','explicaJuntas']]},
-  {id:'tempo', pts:8, title:'Quanto <span class="hl">tempo</span> você tem <span class="hl">disponível</span> por dia para dedicar às bolsas?', opts:[['1 hora'],['2 horas'],['3 horas'],['+ de 4 horas']]},
+  {id:'tempo', pts:8, title:'Quanto <span class="hl">tempo</span> você tem <span class="hl">disponível</span> por dia para dedicar às bolsas?', opts:[['1 hora','alarm-clock'],['2 horas','wall-clock'],['3 horas','hourglass-timer'],['+ de 4 horas','calendar']]},
   {id:'ocupacao', pts:8, title:'Qual sua <span class="hl">ocupação</span> hoje?', opts:[['Trabalho CLT','briefcase'],['Trabalho por conta própria','emoji-1f481-200d-2640-fe0f'],['Sou dona de casa','house'],['Sou aposentada','emoji-1f64f'],['Estou desempregada','question-mark']]},
   {id:'cinco-mil', pts:8, title:'Se você ganhasse <span class="hl">R$5.000</span> por mês com seu negócio de bolsas…', sub:'qual seria a primeira coisa que você faria com esse dinheiro?', opts:[['Sair do meu emprego atual','running-shoes'],['Abrir meu próprio negócio','shop'],['Ajudar minha família','emoji-2764-fe0f'],['Realizar um sonho antigo','star']]}
 ];
@@ -199,14 +224,17 @@ const STEPS = [{id:'inicio', sec:1, k:'hero'}, {id:'apostilas', sec:1, k:'aposti
     {id:'presente', sec:4, k:'gift'}, {id:'material', sec:4, k:'material'}, {id:'sonia', sec:4, k:'sonia'}, {id:'video', sec:4, k:'video'}]);
 
 /* ===== Estado ===== */
-const S = {cur:'inicio', a:{}, ganhos:{}, nome:'', tel:'', placar:0};
+const S = {cur:'inicio', a:{}, nome:'', tel:'', placar:0};
 /* Pontos = soma das perguntas respondidas; trocar a resposta não soma de novo. */
 const pontos = () => Q.reduce((t, q) => t + (S.a[q.id] != null ? q.pts : 0), 0);
 
 /* ===== Telefone =====
-   S.tel guarda DDD + número (até 11 dígitos); a VSL só aceita com 55 na frente.
-   semDDI: telefone colado, preenchido pelo celular ou digitado com +55 perde o 55 (o DDD 55 fica). */
-const semDDI = d => /^55\d{11,}$/.test(d) || /^55(?!9[6-9][^9])\d{10}$/.test(d) ? d.slice(2) : d;
+   S.tel guarda DDD + número (até 11 dígitos); a VSL recebe o DDI 55 uma vez, inclusive quando ele vem colado com o telefone. */
+function numeroNacional(value){
+  const digits = value.replace(/\D/g, '');
+  const temDDI = /^\s*\+\s*55/.test(value) || /^55\d{10,11}$/.test(digits);
+  return (temDDI ? digits.slice(2) : digits).slice(0, 11);
+}
 const telVsl = () => { const d = S.tel.replace(/\D/g, ''); return d ? '55' + d : ''; };
 
 /* ===== Rastreio: leva as UTMs da URL de entrada para a VSL =====
@@ -221,38 +249,52 @@ function comRastreio(destino){
 
 /* ===== Navegação ===== */
 const app = document.getElementById('app'), bar = document.getElementById('ctabar'), toastEl = document.getElementById('toast');
-const scoreEl = document.getElementById('score'), scoreN = document.getElementById('scoreN');
+const pointsRow = document.getElementById('pointsRow'), scoreEl = document.getElementById('score');
+const scoreN = document.getElementById('scoreN'), toastN = document.getElementById('toastN');
 let ctaFn = null, loadTimer = null, toastT = null;
 function track(name, extra){
   try { (window.dataLayer = window.dataLayer || []).push(Object.assign({event:name, step:S.cur}, extra || {})); if (window.fbq) window.fbq('trackCustom', name, Object.assign({step:S.cur}, extra || {})); } catch(e){}
 }
-/* Som dos pontos: Web Audio (sem atraso, funciona no iPhone depois do 1º toque) com reserva em <audio> */
-let actx = null, sbuf = null, sel = null;
-function somInit(){
-  if (!CFG.SOM || actx) return;
+/* Pré-carrega o efeito original e libera a reprodução no primeiro gesto. */
+const pointsAudio = new Audio(CFG.SOM);
+pointsAudio.preload = 'auto';
+pointsAudio.volume = CFG.SOM_VOL;
+let audioContext, pointsBuffer;
+function prepararSom(){
+  if (audioContext) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
   try {
-    actx = new (window.AudioContext || window.webkitAudioContext)();
-    fetch(CFG.SOM).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(d => { sbuf = d; }).catch(() => {});
-  } catch(e) { actx = null; }
-  sel = new Audio(CFG.SOM); sel.preload = 'auto'; sel.volume = CFG.SOM_VOL;
+    audioContext = new AudioContext();
+    const audio = audioContext;
+    audio.resume().catch(() => {});
+    fetch(CFG.SOM).then(response => {
+      if (!response.ok) throw new Error('Áudio indisponível');
+      return response.arrayBuffer();
+    }).then(bytes => audio.decodeAudioData(bytes)).then(buffer => { pointsBuffer = buffer; }).catch(() => {});
+  } catch {}
 }
-somInit();
-document.addEventListener('pointerdown', () => { somInit(); if (actx && actx.state === 'suspended') actx.resume(); }, {capture:true});
+document.addEventListener('click', prepararSom, {capture:true, once:true});
 function som(){
-  if (!CFG.SOM) return; somInit();
-  try {
-    if (actx && sbuf) {
-      if (actx.state === 'suspended') actx.resume();
-      const src = actx.createBufferSource(), g = actx.createGain();
-      g.gain.value = CFG.SOM_VOL; src.buffer = sbuf; src.connect(g); g.connect(actx.destination); src.start(0);
-    } else if (sel) { sel.currentTime = 0; const p = sel.play(); if (p && p.catch) p.catch(() => {}); }
-  } catch(e) {}
+  if (audioContext?.state === 'running' && pointsBuffer){
+    const source = audioContext.createBufferSource(), volume = audioContext.createGain();
+    source.buffer = pointsBuffer;
+    volume.gain.value = CFG.SOM_VOL;
+    source.connect(volume).connect(audioContext.destination);
+    source.start();
+    return;
+  }
+  pointsAudio.currentTime = 0;
+  pointsAudio.play().catch(() => {});
 }
 function toast(n){
+  toastN.textContent = '+' + n + ' pontos';
+  toastEl.classList.remove('show');
+  void toastEl.offsetWidth;
+  toastEl.classList.add('show');
   som();
-  toastEl.innerHTML = 'Você ganhou +' + n + ' pontos ' + thing('star');
-  toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), CFG.AVISO_MS);
+  clearTimeout(toastT);
+  toastT = setTimeout(() => toastEl.classList.remove('show'), CFG.AVISO_MS);
 }
 function next(){
   const i = STEPS.findIndex(s => s.id === S.cur);
@@ -265,13 +307,18 @@ function setCta(label, fn){
   ctaFn = fn;
   document.getElementById('cta').addEventListener('click', () => { if (ctaFn) ctaFn(); });
 }
-/* Caixa "Sua pontuação é: N pontos" fixa no topo, nas perguntas, depois dos primeiros pontos; pulsa quando o número muda. */
 function placar(st){
-  const n = pontos(), mostra = st.k === 'q' && n > 0;
-  scoreEl.hidden = !mostra;
-  if (!mostra) return;
-  scoreN.innerHTML = n + ' pontos ' + thing('star');
-  if (n !== S.placar){ scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop'); }
+  pointsRow.hidden = st.k !== 'q' && st.k !== 'capture';
+  if (pointsRow.hidden) {
+    toastEl.classList.remove('show');
+    return;
+  }
+  const n = pontos();
+  scoreN.textContent = n + ' pontos';
+  if (n === S.placar) return;
+  scoreEl.classList.remove('pop');
+  void scoreEl.offsetWidth;
+  scoreEl.classList.add('pop');
   S.placar = n;
 }
 
@@ -309,8 +356,8 @@ const R = {
   q(st){
     setCta(null);
     const q = st.q, sel = S.a[q.id];
-    const corpo = q.tiles ? '<div class="grid2">' + q.opts.map(o => tile(q, o, sel === o[0])).join('') + '</div>'
-      : '<div class="opts">' + q.opts.map(o => optRow(q, o, sel === o[0])).join('') + '</div>';
+    const corpo = q.tiles ? '<div class="grid2 options">' + q.opts.map(o => tile(q, o, sel === o[0])).join('') + '</div>'
+      : '<div class="options ' + (q.opts.length === 4 ? 'grid2' : 'opts') + '">' + q.opts.map(o => optRow(q, o, sel === o[0])).join('') + '</div>';
     return '<h2>' + q.title + '</h2>' + (q.sub ? '<p class="sub">' + q.sub + '</p>' : '<div style="height:10px"></div>') + corpo;
   },
   capture(){
@@ -318,7 +365,7 @@ const R = {
     return '<h1>Enquanto o sistema <span class="hl">avalia suas respostas…</span>' + thing('hourglass') + '</h1>' +
       '<p class="sub">Deixa aqui seu nome e o seu <b class="wa">WhatsApp</b>, é por lá que vou enviar sua <b>apostila gratuita</b>:</p>' +
       '<form id="capf" novalidate><label class="f" for="nome">Como você gostaria que eu te chamasse?</label><input class="in" id="nome" name="nome" autocomplete="given-name" placeholder="Digite seu nome..." value="' + esc(S.nome) + '" spellcheck="false">' +
-      '<label class="f" for="tel">Digite seu whatsapp para eu te enviar a apostila totalmente de graça:</label><input class="in" id="tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Digite seu Whatsapp com DDD" value="' + esc(S.tel) + '">' +
+      '<label class="f" for="tel">Digite seu whatsapp para eu te enviar a apostila totalmente de graça:</label><div class="phone"><span class="phone-prefix" id="ddi">+55</span><input class="in" aria-describedby="ddi" id="tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(DDD) 99999-9999" value="' + esc(S.tel) + '"></div>' +
       '<div class="err" id="cerr" role="alert"></div></form>' + pic('captura', 'Confira o número; em até 1 hora chega a mensagem; responda para receber a apostila', 'menor foto') +
       '<p class="p center">Depois de preencher e conferir, clique aqui em baixo para <b>descobrir sua apostila</b>:</p>';
   },
@@ -397,7 +444,7 @@ const AFTER = {
   capture(){
     const n = document.getElementById('nome'), t = document.getElementById('tel');
     n.addEventListener('input', () => { const w = n.value.trim().split(/\s+/)[0] || ''; S.nome = w ? w.charAt(0).toLocaleUpperCase('pt-BR') + w.slice(1).toLocaleLowerCase('pt-BR') : ''; });
-    t.addEventListener('input', () => { const d = semDDI(t.value.replace(/\D/g, '')).slice(0, 11); t.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4) : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d; S.tel = t.value; });
+    t.addEventListener('input', () => { const d = numeroNacional(t.value); t.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4) : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d; S.tel = t.value; });
     document.getElementById('capf').addEventListener('submit', e => { e.preventDefault(); submitCap(); });
   },
   material(){
@@ -421,10 +468,12 @@ app.addEventListener('click', e => {
   const pk = e.target.closest('[data-pick]');
   if (!pk) return;
   const q = Q.find(x => x.id === pk.dataset.pick); if (!q) return;
+  if (S.a[q.id] != null) return;
   S.a[q.id] = pk.dataset.v;
+  placar({k:'q'});
   app.querySelectorAll('[data-pick]').forEach(b => { const on = b === pk; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const rd = pk.querySelector('.rd'); if (rd) rd.innerHTML = ic('check', 3);
-  if (!S.ganhos[q.id]){ S.ganhos[q.id] = 1; toast(q.pts); }
+  toast(q.pts);
   setTimeout(next, 300);
 });
 
