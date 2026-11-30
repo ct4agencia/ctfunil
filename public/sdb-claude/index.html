@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- CTFUNIL: servido em /sdb-claude (rewrite no next.config.ts); a base mantém img/ e snd/ relativos à pasta. -->
+<base href="/sdb-claude/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segredo das Bolsas · Apostila</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Estrutura e visual: HTML "Segredo das Bolsas · Apostila (com som)" (paleta SDB, cabeçalho com progresso, opções, botão fixo).
+   Copy, imagens, sequência e pontuação: funil cdb-src-aluizo (SDB SRC03), 20 etapas, 10 perguntas de 8 ou 10 pontos (total 86).
+   Aviso "Você ganhou +N pontos ⭐️" e caixa "Sua pontuação é" com as cores do cdb-src-aluizo; a caixa fica fixa no topo. */
+:root{color-scheme:light;--bg:#F4E6E2;--card:#FBF4F2;--opt:#FBF4F2;--opt2:#F6E9E6;--cream:#3A2522;--ink2:rgba(58,37,34,.7);--ink3:rgba(58,37,34,.5);--line:rgba(168,90,85,.22);--rose:#CD807A;--rose2:#A85A55;--act:#A85A55;--fume:#E3B2AD;--talco:#EAD5D4;--duna:#EFD4CB;--ml:#DAB6C2;--ok:#2F7A4B;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--cream);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hin{max-width:1100px;margin:0 auto;padding:12px 16px 10px}
+.hrow{display:flex;align-items:center;gap:12px}
+.back{width:38px;height:38px;border-radius:50%;border:1px solid rgba(58,37,34,.3);background:none;display:grid;place-items:center;cursor:pointer;flex:none;color:var(--cream)}
+.back:disabled{opacity:.25;cursor:default}
+.brand{flex:1;font-weight:700;font-size:13px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secname{font-size:12px;color:var(--ink2);text-align:right;line-height:1.2;max-width:76px}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.seg{height:4px;border-radius:9px;background:var(--fume);overflow:hidden}
+.seg i{display:block;height:100%;width:0;background:var(--act);border-radius:9px;transition:width .32s cubic-bezier(.4,0,.2,1)}
+/* Pontuação fixa no topo (caixa "Sua pontuação é" do cdb-src-aluizo) */
+.score{display:flex;justify-content:center;margin-top:10px}
+.score[hidden]{display:none}
+.score span{display:inline-flex;align-items:baseline;gap:6px;background:#FFF4EC;border:1px solid #FF883E;border-radius:12px;padding:6px 14px;color:#09090B;font-size:12px;line-height:1.3}
+.score b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.score.pop span{animation:pop .48s ease-out}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+main{max-width:1100px;margin:0 auto;padding:24px 24px 140px}
+.screen{animation:in .24s cubic-bezier(0,0,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.q{max-width:560px;margin:0 auto}
+h1,h2,h3{margin:0 0 10px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance;color:var(--cream);text-align:center}
+h1{font-size:clamp(26px,7vw,40px);font-weight:700}
+h2{font-size:clamp(23px,6.2vw,32px);font-weight:600}
+h3{font-size:19px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.hl{color:var(--rose2)}
+.wa{color:#1F8A4C;font-weight:600}
+.center{text-align:center}
+.sub{color:var(--ink2);margin:0 0 20px;text-wrap:pretty;font-size:16px;text-align:center}
+.p{color:var(--ink2);margin:0 0 14px;font-size:17px;line-height:1.6;text-wrap:pretty}
+.p b,.sub b,.box b,.ck b{color:var(--cream);font-weight:600}
+.p b.wa,.box b.wa,.ck b.wa{color:#1F8A4C}
+.p b.hl{color:var(--rose2)}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--opt);border:0;border-radius:var(--r);padding:16px 18px;min-height:60px;cursor:pointer;color:var(--cream);transition:background-color .12s ease,transform .1s ease}
+.opt:hover{background:var(--opt2)}
+.opt:active{transform:scale(.98)}
+.opt.on{background:var(--act);color:#fff}
+.opt .ic{flex:none;width:28px;height:28px;display:grid;place-items:center;font-size:22px;line-height:1}
+.opt .ic.im{width:52px;height:52px}
+.opt .ic.im img{width:52px;height:52px;object-fit:contain;display:block}
+.ol{flex:1;font-size:16px;line-height:1.3}
+.rd{width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(58,37,34,.45);flex:none;display:grid;place-items:center}
+.opt.on .rd{background:#fff;border-color:#fff;color:var(--act)}
+.rd svg{width:13px;height:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--card);border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:20px;padding:10px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:10px;color:var(--cream);transition:box-shadow .12s ease,transform .1s ease}
+.tile:hover{box-shadow:inset 0 0 0 1px rgba(58,37,34,.3)}
+.tile:active{transform:scale(.98)}
+.tile.on{box-shadow:inset 0 0 0 2px var(--act)}
+.tile .im{aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#fff}
+.tile .im img{width:100%;height:100%;object-fit:contain;display:block}
+.tile .lb{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:500;font-size:16px;line-height:1.25;padding:2px 6px 4px}
+.tile .rd{border-color:rgba(58,37,34,.45)}
+.tile.on .rd{background:var(--act);border-color:var(--act);color:#fff}
+.pic{display:block;width:100%;height:auto;margin:6px auto 18px}
+.pic.foto{border-radius:20px;background:var(--talco)}
+.pic.menor{max-width:420px}
+.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;width:100%;min-height:160px;padding:16px;margin:6px 0 18px;border-radius:20px;background:radial-gradient(120% 90% at 50% 20%,#F3DED7,#E6C7C1);color:var(--ink3);font-size:12px;line-height:1.35}
+.ph b{color:var(--ink2);font-size:11px;letter-spacing:.14em;font-weight:600}
+.box{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:20px;padding:16px 18px;margin:0 0 14px;color:var(--ink2);font-size:16px;line-height:1.55}
+.box p{margin:0}.box p+p{margin-top:8px}
+.fb{border-radius:16px;padding:14px 16px;margin:0 0 16px;font-size:16px;line-height:1.55;color:var(--ink2);background:rgba(218,182,194,.3);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.av{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;margin:0 0 14px;font-size:16px;line-height:1.55;color:var(--ink2);background:rgba(218,182,194,.35);box-shadow:inset 0 0 0 1px rgba(168,90,85,.3)}
+.av .e{font-size:22px;line-height:1.2;flex:none}
+.av p{margin:0}.av p+p{margin-top:8px}
+.av b{color:var(--cream);font-weight:600}
+.ck{display:flex;gap:12px;align-items:flex-start;background:var(--opt);border-radius:14px;padding:14px;margin:0 0 14px;color:var(--ink2);font-size:16px;line-height:1.55}
+.ck i{width:22px;height:22px;border-radius:50%;background:var(--act);color:#fff;display:grid;place-items:center;flex:none;margin-top:2px}
+.ck i svg{width:13px;height:13px}
+.ck p{margin:0}.ck p+p{margin-top:8px}
+.pts{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;color:var(--cream);background:var(--ml);border-radius:99px;padding:7px 16px;margin:0 auto 14px}
+.ring{width:132px;height:132px;margin:8px auto 10px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:600}
+.anl{display:grid;gap:10px;margin-top:16px}
+.anl img{display:block;width:100%;height:auto;opacity:0;transform:translateY(8px);transition:opacity .4s ease,transform .4s ease}
+.anl img.on{opacity:1;transform:none}
+label.f{display:block;font-weight:500;font-size:15px;margin:16px 0 8px;color:var(--ink2)}
+.in{width:100%;height:56px;border-radius:14px;border:0;box-shadow:inset 0 0 0 1px rgba(58,37,34,.2);background:var(--opt);padding:0 16px;font-size:16px;color:var(--cream)}
+.in::placeholder{color:var(--ink3)}
+.in:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--cream)}
+.err{color:var(--rose2);font-size:13px;margin-top:8px;min-height:18px}
+.car{display:grid;grid-auto-flow:column;grid-auto-columns:76%;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:10px 0}
+.car>div{scroll-snap-align:center;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:var(--talco)}
+.car img{width:100%;height:100%;object-fit:cover;display:block}
+.carnav{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.carnav button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(58,37,34,.3);background:none;color:var(--cream);cursor:pointer;font-size:20px}
+/* Abertura: título e botão INICIAR (imagem, pulsando) sobre a foto das bolsas a 75%, como no cdb-src-aluizo */
+.hero{position:relative;isolation:isolate;min-height:calc(100svh - 80px);margin:-24px -24px -140px;padding:24px 24px 40px}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:url(img/hero-bolsas.jpg) center bottom/cover no-repeat;opacity:.75}
+.start{display:block;width:55%;max-width:240px;margin:14px auto 0;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;animation:pulse 1.6s ease-in-out infinite}
+.start img{display:block;width:100%;height:auto}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+/* Aviso "Você ganhou +N pontos ⭐️": topo, centro, 3 s, verde como no cdb-src-aluizo */
+.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-180%);opacity:0;z-index:20;background:#E9FFF1;color:#1D592C;border:1px solid #B2E1C3;box-shadow:0 10px 25px -10px rgba(0,0,0,.25);font-weight:600;font-size:14px;border-radius:12px;padding:10px 16px;white-space:nowrap;max-width:88%;transition:transform .32s cubic-bezier(.2,.9,.3,1.2),opacity .2s ease}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.cta-bar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:linear-gradient(180deg,rgba(244,230,226,0),var(--bg) 35%);padding:22px 16px calc(16px + env(safe-area-inset-bottom));border-top:1px solid rgba(58,37,34,.06)}
+.cta-bar[hidden]{display:none}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:520px;margin:0 auto;min-height:56px;border:0;border-radius:99px;background:var(--act);color:#fff;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-decoration:none;text-align:center;padding:0 18px;transition:opacity .12s ease,transform .1s ease}
+.cta:hover{opacity:.92}.cta:active{transform:scale(.98)}
+.cta svg{width:16px;height:16px;flex:none}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+@media (max-width:380px){main{padding:20px 16px 140px}.hero{margin:-20px -16px -140px;padding:20px 16px 40px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.anl img{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<header><div class="hin">
+  <div class="hrow">
+    <button class="back" id="back" aria-label="Voltar" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M19 12H5"/></svg></button>
+    <div class="brand">Segredo das Bolsas</div>
+    <div class="secname" id="secname"></div>
+  </div>
+  <div class="prog" id="prog"><div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div></div>
+  <div class="score" id="score" hidden><span>Sua pontuação é: <b id="scoreN"></b></span></div>
+</div></header>
+<main id="app" aria-live="polite"></main>
+<div class="cta-bar" id="ctabar" hidden></div>
+
+<script>
+{
+/* ===== Configuração ===== */
+const CFG = {
+  VSL_URL: 'https://clubedasbolsas6.com.br/sdb03-ca5/',  /* destino do botão final (SDB) */
+  PRODUCT_ID: 'sdb',
+  SOM: 'snd/pontos.mp3',   /* som do aviso de pontos; '' desliga */
+  SOM_VOL: 0.6,            /* volume de 0 a 1 */
+  AVISO_MS: 3000,          /* aviso "Você ganhou +N pontos" na tela (3 s no cdb-src-aluizo) */
+  ANALISE_MS: 5000         /* "Última análise das respostas" (5 s no cdb-src-aluizo) */
+};
+/* Imagens do cdb-src-aluizo (Inlead, conta 17937), copiadas para img/ em versão leve. */
+const IMG = {
+  iniciar:['img/botao-iniciar.png',440,440], apostilas:['img/apostilas.png',700,382],
+  monaco:['img/bolsa-monaco.png',600,600], charlotte:['img/bolsa-charlotte.png',600,600], topazio:['img/bolsa-topazio.png',600,600], elise:['img/bolsa-elise.png',600,600],
+  explicaPasso:['img/explica-passo.png',135,135], explicaFotos:['img/explica-fotos.png',135,135], explicaVideo:['img/explica-video.png',135,135], explicaJuntas:['img/explica-juntas.png',135,135],
+  captura:['img/captura-notificacoes.jpg',700,437],
+  analise1:['img/analise-1.png',525,111], analise2:['img/analise-2.png',528,106], analise3:['img/analise-3.png',530,103], analise4:['img/analise-4.png',516,108],
+  apostila:['img/apostila-bolsa-paris.png',900,698], presente:['img/presente.jpg',900,675],
+  mat1:['img/material-tela.jpg',900,1125], mat2:['img/material-primeiro-ponto.jpg',900,1125], mat3:['img/material-alca.jpg',900,1125], mat4:['img/material-acabamento.jpg',900,1125],
+  sonia:['img/sonia.jpg',768,962], soniaVideo:['img/sonia-video.jpg',896,1200]
+};
+
+/* ===== Ícones (traço fino) ===== */
+const P = {
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  play:'<path d="M7 4v16l13-8z"/>'
+};
+const ic = (n, sw) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.6)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||'')+'</svg>';
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function pic(key, alt, cls){
+  const i = IMG[key];
+  return '<img class="pic ' + (cls || '') + '" src="' + i[0] + '" width="' + i[1] + '" height="' + i[2] + '" alt="' + esc(alt || '') + '" data-ph="' + esc(alt || 'imagem') + '">';
+}
+/* Se uma imagem não carregar, mostra um espaço com a descrição em vez do ícone quebrado. */
+function fixImgs(root){
+  root.querySelectorAll('img[data-ph]').forEach(el => {
+    const swap = () => { const d = document.createElement('div'); d.className = 'ph'; d.innerHTML = '<b>FOTO</b>' + esc(el.dataset.ph); el.replaceWith(d); };
+    if (el.complete && el.naturalWidth === 0) swap(); else el.addEventListener('error', swap, {once:true});
+  });
+}
+
+/* ===== Perguntas do cdb-src-aluizo: mesma ordem, mesma copy e os mesmos pontos (8 ou 10; total 86) ===== */
+const Q = [
+  {id:'artesanato', pts:8, title:'Você já fez algum <span class="hl">artesanato</span>?', opts:[['Nunca fiz','❌️'],['Já tentei algumas vezes','🤯'],['Faço de vez em quando','😃'],['Faço com frequência','✨️']]},
+  {id:'bolsa-artesanal', pts:10, title:'Você já fez uma<br><span class="hl">bolsa</span> artesanal?', opts:[['Ainda não tentei','🫤'],['Tentei, mas não terminei','🤯'],['Já terminei uma bolsa','😃'],['Já fiz várias bolsas','🥰']]},
+  {id:'tecnica', pts:8, title:'Você já conhecia a técnica de <span class="hl">Bolsas na Tela?</span>', opts:[['Nunca tinha visto','🫤'],['Já vi alguns vídeos','🤯'],['Já tentei fazer','😃'],['Já utilizo a técnica','🥰']]},
+  {id:'bolsa', pts:10, tiles:true, title:'Qual dessas bolsas você <span class="hl">gostaria de fazer?</span>', opts:[['Bolsa Mônaco','monaco'],['Bolsa Charlotte','charlotte'],['Bolsa Topázio','topazio'],['Bolsa Elíse','elise']]},
+  {id:'motivo', pts:8, title:'Por que você<br><span class="hl">deseja</span> aprender?', opts:[['Quero um novo passatempo','⏱️'],['Quero produzir para mim','💖'],['Quero presentear pessoas','🎁'],['Quero vender e ter uma renda','💰️']]},
+  {id:'impede', pts:8, title:'O que te impede <span class="hl">hoje</span>?', opts:[['Falta de dinheiro','👎️'],['Não sei por onde começar','🤷‍♀️'],['Medo de perder meu tempo','😬'],['Falta de apoio','💔']]},
+  {id:'explicacao', pts:10, img:true, title:'Como você prefere <span class="hl">acompanhar</span> uma explicação?', opts:[['Lendo o passo a passo','explicaPasso'],['Vendo fotos de cada etapa','explicaFotos'],['Assistindo alguém fazer','explicaVideo'],['Com imagens e explicações juntas','explicaJuntas']]},
+  {id:'tempo', pts:8, title:'Quanto <span class="hl">tempo</span> você tem <span class="hl">disponível</span> por dia para dedicar às bolsas?', opts:[['1 hora'],['2 horas'],['3 horas'],['+ de 4 horas']]},
+  {id:'ocupacao', pts:8, title:'Qual sua <span class="hl">ocupação</span> hoje?', opts:[['Trabalho CLT','💼'],['Trabalho por conta própria','💁‍♀️'],['Sou dona de casa','🏠️'],['Sou aposentada','🙏'],['Estou desempregada','🫤']]},
+  {id:'cinco-mil', pts:8, title:'Se você ganhasse <span class="hl">R$5.000</span> por mês com seu negócio de bolsas…', sub:'qual seria a primeira coisa que você faria com esse dinheiro?', opts:[['Sair do meu emprego atual','🏃‍♀️'],['Abrir meu próprio negócio','👩‍💼'],['Ajudar minha família','❤️'],['Realizar um sonho antigo','⭐️']]}
+];
+
+/* ===== Sequência (20 etapas do cdb-src-aluizo) ===== */
+const STEPS = [{id:'inicio', sec:1, k:'hero'}, {id:'apostilas', sec:1, k:'apostilas'}]
+  .concat(Q.map((q, i) => ({id:q.id, sec:i < 3 ? 1 : i < 6 ? 2 : 3, k:'q', q})))
+  .concat([{id:'captura', sec:4, k:'capture'}, {id:'prontinho', sec:4, k:'prontinho'}, {id:'analise', sec:4, k:'load'}, {id:'resultado', sec:4, k:'result'},
+    {id:'presente', sec:4, k:'gift'}, {id:'material', sec:4, k:'material'}, {id:'sonia', sec:4, k:'sonia'}, {id:'video', sec:4, k:'video'}]);
+const SEC = ['', 'Seu perfil', 'Sua bolsa', 'Sua rotina', 'Sua apostila'];
+
+/* ===== Estado ===== */
+const S = {cur:'inicio', hist:[], a:{}, ganhos:{}, nome:'', tel:'', placar:0};
+/* Pontos = soma das perguntas respondidas; trocar a resposta não soma de novo. */
+const pontos = () => Q.reduce((t, q) => t + (S.a[q.id] != null ? q.pts : 0), 0);
+
+/* ===== Telefone =====
+   S.tel guarda DDD + número (até 11 dígitos); a VSL só aceita com 55 na frente.
+   semDDI: telefone colado, preenchido pelo celular ou digitado com +55 perde o 55 (o DDD 55 fica). */
+const semDDI = d => /^55\d{11,}$/.test(d) || /^55(?!9[6-9][^9])\d{10}$/.test(d) ? d.slice(2) : d;
+const telVsl = () => { const d = S.tel.replace(/\D/g, ''); return d ? '55' + d : ''; };
+
+/* ===== Rastreio: leva as UTMs da URL de entrada para a VSL =====
+   Mesma lista fechada do app (src/lib/quiz/rastreio.ts). O que já está no destino vence. */
+const RASTREIO = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'xcod', 'sck', 'src', 'fbclid', 'gclid', 'ttclid', 'ctwa_clid', 'source_id'];
+function comRastreio(destino){
+  try {
+    const atual = new URLSearchParams(location.search), dest = new URL(destino).searchParams;
+    return destino + RASTREIO.filter(k => atual.get(k) && !dest.has(k)).map(k => '&' + k + '=' + encodeURIComponent(atual.get(k))).join('');
+  } catch(e) { return destino; }
+}
+
+/* ===== Navegação ===== */
+const app = document.getElementById('app'), bar = document.getElementById('ctabar'), toastEl = document.getElementById('toast');
+const scoreEl = document.getElementById('score'), scoreN = document.getElementById('scoreN');
+let ctaFn = null, loadTimer = null, toastT = null;
+function track(name, extra){
+  try { (window.dataLayer = window.dataLayer || []).push(Object.assign({event:name, step:S.cur}, extra || {})); if (window.fbq) window.fbq('trackCustom', name, Object.assign({step:S.cur}, extra || {})); } catch(e){}
+}
+/* Som dos pontos: Web Audio (sem atraso, funciona no iPhone depois do 1º toque) com reserva em <audio> */
+let actx = null, sbuf = null, sel = null;
+function somInit(){
+  if (!CFG.SOM || actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    fetch(CFG.SOM).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(d => { sbuf = d; }).catch(() => {});
+  } catch(e) { actx = null; }
+  sel = new Audio(CFG.SOM); sel.preload = 'auto'; sel.volume = CFG.SOM_VOL;
+}
+somInit();
+document.addEventListener('pointerdown', () => { somInit(); if (actx && actx.state === 'suspended') actx.resume(); }, {capture:true});
+function som(){
+  if (!CFG.SOM) return; somInit();
+  try {
+    if (actx && sbuf) {
+      if (actx.state === 'suspended') actx.resume();
+      const src = actx.createBufferSource(), g = actx.createGain();
+      g.gain.value = CFG.SOM_VOL; src.buffer = sbuf; src.connect(g); g.connect(actx.destination); src.start(0);
+    } else if (sel) { sel.currentTime = 0; const p = sel.play(); if (p && p.catch) p.catch(() => {}); }
+  } catch(e) {}
+}
+function toast(n){
+  som();
+  toastEl.textContent = 'Você ganhou +' + n + ' pontos ⭐️';
+  toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), CFG.AVISO_MS);
+}
+function next(){
+  const i = STEPS.findIndex(s => s.id === S.cur);
+  if (i < STEPS.length - 1){ S.hist.push(S.cur); S.cur = STEPS[i + 1].id; render(); window.scrollTo(0, 0); track('quiz_step', {index:i + 1}); }
+}
+function back(){ if (S.hist.length){ S.cur = S.hist.pop(); render(); window.scrollTo(0, 0); } }
+document.getElementById('back').addEventListener('click', back);
+function setCta(label, fn){
+  if (!label){ bar.hidden = true; bar.innerHTML = ''; ctaFn = null; return; }
+  bar.hidden = false;
+  bar.innerHTML = '<button class="cta" id="cta" type="button">' + esc(label) + '</button>';
+  ctaFn = fn;
+  document.getElementById('cta').addEventListener('click', () => { if (ctaFn) ctaFn(); });
+}
+/* Caixa "Sua pontuação é: N pontos ⭐️" fixa no topo, nas perguntas, depois dos primeiros pontos; pulsa quando o número muda. */
+function placar(st){
+  const n = pontos(), mostra = st.k === 'q' && n > 0;
+  scoreEl.hidden = !mostra;
+  if (!mostra) return;
+  scoreN.textContent = n + ' pontos ⭐️';
+  if (n !== S.placar){ scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop'); }
+  S.placar = n;
+}
+
+/* ===== Render ===== */
+function render(){
+  clearInterval(loadTimer);
+  const st = STEPS.find(s => s.id === S.cur) || STEPS[0];
+  document.getElementById('back').disabled = !S.hist.length || st.id === 'analise';
+  const per = [1, 2, 3, 4].map(sec => { const items = STEPS.filter(s => s.sec === sec); const pos = items.indexOf(st); return sec < st.sec ? 1 : sec > st.sec ? 0 : Math.max(.04, (pos + 1) / items.length); });
+  document.querySelectorAll('#prog i').forEach((el, k) => el.style.width = (per[k] * 100) + '%');
+  document.getElementById('secname').textContent = SEC[st.sec];
+  placar(st);
+  app.innerHTML = '<section class="screen"><div class="q">' + R[st.k](st) + '</div></section>';
+  fixImgs(app);
+  (AFTER[st.k] || (() => {}))(st);
+}
+const optRow = (q, o, on) => {
+  const icone = q.img ? '<span class="ic im">' + '<img src="' + IMG[o[1]][0] + '" alt="" width="52" height="52">' + '</span>' : o[1] ? '<span class="ic" aria-hidden="true">' + o[1] + '</span>' : '';
+  return '<button type="button" class="opt' + (on ? ' on' : '') + '" data-pick="' + q.id + '" data-v="' + esc(o[0]) + '" aria-pressed="' + on + '">' + icone +
+    '<span class="ol">' + esc(o[0]) + '</span><span class="rd">' + (on ? ic('check', 3) : '') + '</span></button>';
+};
+const tile = (q, o, on) => '<button type="button" class="tile' + (on ? ' on' : '') + '" data-pick="' + q.id + '" data-v="' + esc(o[0]) + '" aria-pressed="' + on + '"><span class="im"><img src="' + IMG[o[1]][0] + '" alt="' + esc(o[0]) + '" data-ph="' + esc(o[0]) + '" width="600" height="600"></span><span class="lb">' + esc(o[0]) + '<span class="rd">' + (on ? ic('check', 3) : '') + '</span></span></button>';
+const R = {
+  hero(){
+    setCta(null);
+    return '<div class="hero"><h1>CLIQUE NO BOTÃO<br>PARA RECEBER A<br><span class="hl">APOSTILA GRATUITA</span></h1>' +
+      '<button type="button" class="start" id="start" aria-label="Iniciar"><img src="' + IMG.iniciar[0] + '" width="440" height="440" alt="Iniciar"></button></div>';
+  },
+  apostilas(){
+    setCta('Descobrir minha apostila', next);
+    return '<h2>QUAL DESSAS <span class="hl">APOSTILAS</span> COMBINA MAIS COM VOCÊ?</h2>' +
+      '<p class="sub">Preparei 3 apostilas práticas de Bolsas na Tela:</p>' + pic('apostilas', 'As 3 apostilas de Bolsas na Tela') +
+      '<div class="fb">Conheça o que usar para começar. Veja como dar os primeiros pontos. Conheça detalhes que valorizam sua bolsa.</div>' +
+      '<p class="p">Responda algumas <b>perguntas rápidas</b> para descobrirmos qual delas enviar <b>gratuitamente no seu <span class="wa">WhatsApp</span>.</b></p>' +
+      '<h3><span class="hl">Toque abaixo</span> para descobrir a sua!</h3>';
+  },
+  q(st){
+    setCta(null);
+    const q = st.q, sel = S.a[q.id];
+    const corpo = q.tiles ? '<div class="grid2">' + q.opts.map(o => tile(q, o, sel === o[0])).join('') + '</div>'
+      : '<div class="opts">' + q.opts.map(o => optRow(q, o, sel === o[0])).join('') + '</div>';
+    return '<h2>' + q.title + '</h2>' + (q.sub ? '<p class="sub">' + q.sub + '</p>' : '<div style="height:10px"></div>') + corpo;
+  },
+  capture(){
+    setCta('Descobrir minha apostila', submitCap);
+    return '<h1>Enquanto o sistema <span class="hl">avalia suas respostas…</span>⏳</h1>' +
+      '<p class="sub">Deixa aqui seu nome e o seu <b class="wa">WhatsApp</b>, é por lá que vou enviar sua <b>apostila gratuita</b>:</p>' +
+      '<form id="capf" novalidate><label class="f" for="nome">Como você gostaria que eu te chamasse?</label><input class="in" id="nome" name="nome" autocomplete="given-name" placeholder="Digite seu nome..." value="' + esc(S.nome) + '" spellcheck="false">' +
+      '<label class="f" for="tel">Digite seu whatsapp para eu te enviar a apostila totalmente de graça:</label><input class="in" id="tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Digite seu Whatsapp com DDD" value="' + esc(S.tel) + '">' +
+      '<div class="err" id="cerr" role="alert"></div></form>' + pic('captura', 'Confira o número; em até 1 hora chega a mensagem; responda para receber a apostila', 'menor foto') +
+      '<p class="p center">Depois de preencher e conferir, clique aqui em baixo para <b>descobrir sua apostila</b>:</p>';
+  },
+  prontinho(){
+    setCta('Ver minha apostila', next);
+    return '<h1><span class="hl">PRONTINHO! ✅</span></h1>' +
+      '<p class="p center">Vou anotar seu número aqui no meu celular e em no máximo 1 hora, <b>vou te mandar uma mensagem</b> no Whatsapp, combinado?</p>' +
+      '<div class="av"><span class="e" aria-hidden="true">🚨</span><p>Lembrando que eu só consigo te mandar a apostila se você responder à minha mensagem.</p></div>' +
+      '<p class="p center">Não me deixa sem resposta, tá bom?</p>' +
+      '<div class="av"><span class="e" aria-hidden="true">💛</span><p>Vou adorar conversar com você, <b>tirar suas dúvidas e te ajudar</b> no que precisar. Eu adoro conversar rsrs ❤️</p></div>' +
+      '<p class="p center"><b>Agora clique aqui em baixo para descobrir o que você ganhou:</b></p>';
+  },
+  load(){
+    setCta(null);
+    return '<h1><span class="hl">ÚLTIMA ANÁLISE</span> DAS RESPOSTAS... ⏳</h1>' +
+      '<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#E3B2AD" stroke-width="8" fill="none"/><circle id="rg" cx="60" cy="60" r="52" stroke="#A85A55" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"/></svg><b id="rp">0%</b></div>' +
+      '<p class="sub">Estamos preparando o envio da apostila de acordo com a sua pontuação…</p>' +
+      '<div class="anl" id="anl">' + ['analise1', 'analise2', 'analise3', 'analise4'].map(k => '<img src="' + IMG[k][0] + '" width="' + IMG[k][1] + '" height="' + IMG[k][2] + '" alt="">').join('') + '</div>';
+  },
+  result(){
+    setCta('Receber apostila', next);
+    const n = pontos();
+    return '<div class="center"><span class="pts">✅ ' + n + ' pontos</span></div>' +
+      '<h2><span class="hl">VOCÊ FEZ ' + n + ' PONTOS E GANHOU A APOSTILA</span><br>Bolsa Paris</h2>' + pic('apostila', 'Apostila Bolsa Paris') +
+      '<div class="ck"><i>' + ic('check', 3) + '</i><div><p>Vou te enviar <b>uma mensagem</b> no <b class="wa">WhatsApp</b> em no máximo 1 hora.</p><p>Assim que você me responder, eu <b>te envio a apostila</b> e depois podemos ficar conversando! rsrs💛</p></div></div>' +
+      '<p class="p center">Clique aqui em baixo para confirmar o recebimento da apostila:</p>';
+  },
+  gift(){
+    setCta('Quero acessar o material completo', next);
+    return '<h1>Você fez + de <span class="hl">80 pontos</span>🎉</h1><p class="sub">E ganhou também um presente com MUITO mais conteúdo que a apostila:</p>' +
+      pic('presente', 'Acesso gratuito ao universo das bolsas artesanais', 'foto') +
+      '<p class="p center">Clique aqui embaixo para acessar o material completo que ganhou:</p>';
+  },
+  material(){
+    setCta('Acessar o material completo', next);
+    return '<h1>DEIXA EU TE MOSTRAR... 🤩</h1><h2>O que você aprende no <span class="hl">Material Completo</span> que ganhou <span class="wa">100% de graça</span>!</h2>' +
+      '<p class="sub">Arraste para o lado para ver o conteúdo.</p>' +
+      '<div class="car" id="car">' + [['mat1', 'Como é a tela'], ['mat2', 'Primeiro ponto na tela'], ['mat3', 'Alça da bolsa'], ['mat4', 'Acabamento']].map(c => '<div><img src="' + IMG[c[0]][0] + '" width="900" height="1125" alt="' + c[1] + '" data-ph="' + c[1] + '" loading="lazy"></div>').join('') + '</div>' +
+      '<div class="carnav"><button type="button" data-car="-1" aria-label="Anterior">‹</button><button type="button" data-car="1" aria-label="Próximo">›</button></div>' +
+      '<p class="p center">É muito mais conteúdo para você explorar além da apostila que já ganhou.<br>E o acesso é <b class="wa">100% gratuito!</b></p>' +
+      '<h3>Gostou? Clique aqui embaixo para saber como acessar:</h3>';
+  },
+  sonia(){
+    setCta('Quero saber como acessar', next);
+    return '<h2>AH, EU SOU A <span class="hl">SÔNIA... 😍</span></h2>' + pic('sonia', 'Sônia segurando uma bolsa feita na tela', 'foto') +
+      '<div class="av"><span class="e" aria-hidden="true">❤️</span><p>Sou especialista em <b>Bolsas na Tela</b> há mais de <b>6 anos.</b> Já transformei a vida de <b>+ de 800 mulheres</b> e hoje compartilho minha rotina e trabalho para <b>+ de 200 mil seguidoras</b> no meu instagram.</p></div>' +
+      '<div class="box center"><p>E, como te prometi, faço questão de <b>eu mesma te mandar uma mensagem</b> no WhatsApp para enviar <b>sua apostila</b>.</p></div>' +
+      '<h3>Só <span class="hl">não esquece de me</span><br><span class="hl">responder</span> por lá, tá?</h3>' +
+      '<p class="p center">Agora clique aqui embaixo que eu te mostro como acessar o material completo que você ganhou:</p>';
+  },
+  video(){
+    const url = comRastreio(CFG.VSL_URL + '?telefone=' + telVsl() + '&nome=' + encodeURIComponent(S.nome) + '&product_id=' + CFG.PRODUCT_ID);
+    bar.hidden = false; ctaFn = null;
+    bar.innerHTML = '<a class="cta" id="vsl" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('play', 2) + 'Assistir vídeo</a>';
+    document.getElementById('vsl').addEventListener('click', () => track('vsl_click'));
+    return '<h1>🎬<br>Preparei um vídeo para <span class="hl">te explicar tudo!</span></h1>' + pic('soniaVideo', 'Sônia explicando o material em vídeo', 'foto') +
+      '<p class="p center">Pode ficar tranquila que o vídeo é bem curtinho, tá bom? rsrs</p>' +
+      '<h3>Vou te mostrar como funciona o <span class="hl">Material Completo</span> que você ganhou e mostrar na prática como acessar seu <span class="hl">presente gratuito.</span></h3>' +
+      '<div class="av"><span class="e" aria-hidden="true">🎁</span><div><p>Ahh, e quem assistir ao vídeo <b>até o final</b> vai ter uma <b>surpresa</b> especial…</p><p>Se eu fosse você, não tirava o olho da tela! 🫢</p></div></div>' +
+      '<p class="p center"><b class="hl">Clique aqui em baixo</b> <b>para assistir:</b></p>';
+  }
+};
+
+/* ===== Comportamentos ===== */
+const AFTER = {
+  hero(){ document.getElementById('start').addEventListener('click', next); },
+  load(){
+    let p = 0; const imgs = [...document.querySelectorAll('#anl img')], rg = document.getElementById('rg'), rp = document.getElementById('rp');
+    const passo = CFG.ANALISE_MS / 100;
+    loadTimer = setInterval(() => {
+      p = Math.min(100, p + 1); rp.textContent = p + '%'; rg.setAttribute('stroke-dashoffset', 327 - 327 * p / 100);
+      imgs.forEach((im, k) => { if (p >= 5 + k * 24) im.classList.add('on'); });
+      if (p >= 100){ clearInterval(loadTimer); setTimeout(next, 500); }
+    }, passo);
+  },
+  capture(){
+    const n = document.getElementById('nome'), t = document.getElementById('tel');
+    n.addEventListener('input', () => { const w = n.value.trim().split(/\s+/)[0] || ''; S.nome = w ? w.charAt(0).toLocaleUpperCase('pt-BR') + w.slice(1).toLocaleLowerCase('pt-BR') : ''; });
+    t.addEventListener('input', () => { const d = semDDI(t.value.replace(/\D/g, '')).slice(0, 11); t.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4) : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d; S.tel = t.value; });
+    document.getElementById('capf').addEventListener('submit', e => { e.preventDefault(); submitCap(); });
+  },
+  material(){
+    const car = document.getElementById('car');
+    const go = d => { const w = car.firstElementChild ? car.firstElementChild.getBoundingClientRect().width + 10 : 300; car.scrollBy({left:d * w, behavior:'smooth'}); };
+    app.querySelectorAll('[data-car]').forEach(b => b.addEventListener('click', () => go(+b.dataset.car)));
+    car.tabIndex = 0; car.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  },
+  video(){ track('offer_view'); }
+};
+function submitCap(){
+  const err = document.getElementById('cerr'), d = S.tel.replace(/\D/g, '');
+  if (S.nome.length < 2){ err.textContent = 'Me diz o seu primeiro nome pra eu separar a sua apostila.'; const n = document.getElementById('nome'); n.setAttribute('aria-invalid', 'true'); n.focus(); return; }
+  if (d.length < 10){ err.textContent = 'Confere o WhatsApp: precisa do DDD e do número.'; const t = document.getElementById('tel'); t.setAttribute('aria-invalid', 'true'); t.focus(); return; }
+  track('Lead', {nome:S.nome}); try { if (window.fbq) window.fbq('track', 'Lead'); } catch(e){}
+  next();
+}
+
+/* ===== Cliques nas alternativas ===== */
+app.addEventListener('click', e => {
+  const pk = e.target.closest('[data-pick]');
+  if (!pk) return;
+  const q = Q.find(x => x.id === pk.dataset.pick); if (!q) return;
+  S.a[q.id] = pk.dataset.v;
+  app.querySelectorAll('[data-pick]').forEach(b => { const on = b === pk; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const rd = pk.querySelector('.rd'); if (rd) rd.innerHTML = ic('check', 3);
+  if (!S.ganhos[q.id]){ S.ganhos[q.id] = 1; toast(q.pts); }
+  setTimeout(next, 300);
+});
+
+render(); track('quiz_start');
+}
+</script>
+</body>
+</html>

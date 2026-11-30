@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // Funil em HTML próprio, servido tal como veio (pedido do Luca em 27/11/2026,
+  // frente SDB Claude): /sdb-claude abre public/sdb-claude/index.html. Rewrite
+  // `afterFiles`, aplicado antes do resolvedor de funis do banco (`[slug]`).
+  async rewrites() {
+    return [{ source: "/sdb-claude", destination: "/sdb-claude/index.html" }];
+  },
 };
 
 export default nextConfig;
