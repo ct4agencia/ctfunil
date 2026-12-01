@@ -1,8 +1,13 @@
 "use client";
 
-import { WheelPicker } from "@/components/referencias/beui/motion/wheel-picker";
-import { useId, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { CalendarDays, ChevronDown } from "lucide-react";
+import {
+  DateRangePicker, DateRangePickerCalendar, DateRangePickerClear, DateRangePickerContent,
+  DateRangePickerFooter, DateRangePickerGrid, DateRangePickerHeader, DateRangePickerPreset,
+  DateRangePickerPresets, DateRangePickerSelection, DateRangePickerTrigger,
+  type DateRange as CalendarRange,
+} from "@/components/referencias/beui/motion/date-range-picker";
 
 export type DateRange = { from: string; to: string };
 
@@ -27,7 +32,44 @@ export function calendarPresetStart(min: string, max: string, days: number) {
   return key < min ? min : key;
 }
 
-export default function WorkspaceDateRange({ days, value, onChange, label, placeholder, allowEarlierDates = false }: {
+const labels = {
+    "label": "Escolher um período",
+    "placeholder": "Selecionar datas",
+    "triggerLabel": "{label}: {summary}",
+    "selectEnd": "Selecionar fim",
+    "startDate": "Data inicial",
+    "endDate": "Data final",
+    "selectDate": "Selecionar data",
+    "chooseMonth": "Escolher mês",
+    "chooseYear": "Escolher ano",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "previousYear": "Ano anterior",
+    "nextYear": "Próximo ano",
+    "previousYears": "Anos anteriores",
+    "nextYears": "Próximos anos",
+    "monthChoices": "Escolher um mês em {year}",
+    "yearChoices": "Escolher um ano de {start} a {end}",
+    "help": "Use as setas para navegar pelas datas, Home e End para a semana, Page Up e Page Down para os meses, Shift com Page Up ou Page Down para os anos. Enter ou Espaço seleciona uma data. Use os botões de mês e ano para ir direto a eles. Nas opções de mês ou ano, use as setas para mover e Esc para voltar.",
+    "daySelected": "{count} dia selecionado",
+    "daysSelected": "{count} dias selecionados",
+    "chooseStartDate": "Escolher uma data inicial",
+    "chooseEndDate": "Escolher uma data final",
+    "clear": "Limpar",
+    "clearLabel": "Limpar período",
+    "startSelected": "Data inicial {date}. Escolha uma data final.",
+    "rangeUnavailable": "Este período inclui datas indisponíveis. Escolha outra data final.",
+    "rangeSelected": "{from} a {to} selecionado.",
+    "cleared": "Período limpo.",
+    "presetSelected": "{name} selecionado."
+  };
+
+const formatDate = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const format = (day: string) => formatDate.format(new Date(`${day}T00:00:00Z`));
+
+export default function WorkspaceDateRange({
+  days, value, onChange, label, placeholder, allowEarlierDates = false,
+}: {
   days: string[];
   label?: string;
   placeholder?: string;
@@ -35,81 +77,49 @@ export default function WorkspaceDateRange({ days, value, onChange, label, place
   value: DateRange;
   onChange: (range: DateRange) => void;
 }) {
-  const id = useId();
-  const [endpoint, setEndpoint] = useState<keyof DateRange>("from");
-  const details = useRef<HTMLDetailsElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
-  const summary = useRef<HTMLElement>(null);
-  const min = days[0];
-  const max = days.at(-1);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<CalendarRange | null>(null);
+  const min = days[0], max = days.at(-1);
   if (!min || !max) return null;
 
   const from = value.from && (allowEarlierDates || value.from >= min) && value.from <= max ? value.from : min;
   const to = value.to && value.to >= from && value.to <= max ? value.to : max;
   const week = calendarPresetStart(allowEarlierDates ? "" : min, max, 7);
   const threeDays = calendarPresetStart(allowEarlierDates ? "" : min, max, 3);
-  const format = (day: string) => day.split("-").reverse().join("/");
-  const wheelValue = endpoint === "from" ? from : to;
-  const wheelOptions = Array.from(new Set([...days, from, to, wheelValue]))
-    .filter(day => endpoint === "from" ? day <= to : day >= from)
-    .sort()
-    .map(day => ({ value: day, label: format(day) }));
-  const chooseDate = (day: string) => onChange(endpoint === "from" ? { from: day, to } : { from, to: day });
-  const choosePreset = (start: string) => onChange({ from: start, to: max });
+  const summary = placeholder && !value.from && !value.to
+    ? placeholder
+    : `${label ? `${label} · ` : ""}${format(from)} até ${format(to)}`;
 
-  return <details ref={details} className="ct-date-range ct-filter-disclosure" onKeyDown={event => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    if (details.current) details.current.open = false;
-    summary.current?.focus();
-  }}>
-    <summary ref={element => { summary.current = element; }} aria-controls={id}>
-      <CalendarDays size={16} aria-hidden="true" />
-      <span>{placeholder && !value.from && !value.to ? placeholder : <>{label && <>{label} · </>}{format(from)} até {format(to)}</>}</span>
-      <ChevronDown size={14} aria-hidden="true" />
-    </summary>
-    <div id={id} className="ct-date-panel">
-      <div className="ct-date-presets" aria-label="Períodos rápidos">
-        <button type="button" onClick={() => choosePreset(week)} aria-pressed={from === week && to === max}>Até 7 dias</button>
-        <button type="button" onClick={() => choosePreset(threeDays)} aria-pressed={threeDays !== week && from === threeDays && to === max} disabled={threeDays === week}>Últimos 3 dias</button>
-      </div>
-      <div className="ct-date-fields">
-        <label>Data inicial<input type="date" value={from} min={allowEarlierDates ? undefined : min} max={to}
-          onChange={event => { const next = event.target.value; if (next && (allowEarlierDates || next >= min) && next <= to) onChange({ from: next, to }); }} /></label>
-        <label>Data final<input type="date" value={to} min={from} max={max}
-          onChange={event => { const next = event.target.value; if (next >= from && next <= max) onChange({ from, to: next }); }} /></label>
-      </div>
-      <div className="ct-date-shortcut">
-        <div className="ct-date-presets" role="group" aria-label="Limite do intervalo">
-          <button type="button" aria-pressed={endpoint === "from"} onClick={() => setEndpoint("from")}>Escolher início</button>
-          <button type="button" aria-pressed={endpoint === "to"} onClick={() => setEndpoint("to")}>Escolher fim</button>
-        </div>
-        <div className="ct-date-wheel">
-          <WheelPicker key={endpoint} aria-label={endpoint === "from" ? "Roda da data inicial" : "Roda da data final"}
-            options={wheelOptions} value={wheelValue} onValueChange={chooseDate} visibleCount={3} />
-        </div>
-        <div className="ct-date-strip-controls">
-          <button type="button" className="ct-date-strip-arrow" aria-label="Rolar para datas anteriores"
-            onClick={() => strip.current?.scrollBy({ left: -(strip.current.clientWidth * .7) })}>
-            <ChevronLeft size={16} aria-hidden="true" />
-          </button>
-          <div ref={strip} className="ct-date-strip" role="group" aria-label="Datas da série">
-            {days.map(day => (
-              <button type="button" key={day} aria-label={format(day)}
-                aria-pressed={day === (endpoint === "from" ? from : to)}
-                disabled={endpoint === "from" ? day > to : day < from}
-                onClick={() => chooseDate(day)}>
-                {format(day).slice(0, 5)}
-              </button>
-            ))}
+  function apply(range: CalendarRange | null) {
+    setDraft(range);
+    onChange(range ? { from: range.from, to: range.to ?? range.from } : { from: "", to: "" });
+  }
+
+  return <DateRangePicker
+    locale="pt-BR" labels={labels} label={label || "Período"} showSummary={false}
+    open={open} onOpenChange={next => { if (next) setDraft({ from, to }); setOpen(next); }}
+    value={open ? draft : { from, to }} onValueChange={apply}
+    min={allowEarlierDates ? undefined : min} max={max} closeOnSelect>
+    <DateRangePickerTrigger aria-label={summary} className="min-h-9 font-normal max-md:min-h-11">
+      <CalendarDays size={16} aria-hidden="true" className="shrink-0 text-ct-dim" />
+      <span className="truncate tabular-nums">{summary}</span>
+      <ChevronDown size={14} aria-hidden="true" className={`shrink-0 text-ct-dim ${open ? "rotate-180" : ""}`} />
+    </DateRangePickerTrigger>
+    <DateRangePickerContent shadow className="ct-workspace border-ct-line bg-ct-surface max-md:w-[calc(100vw-1.5rem)]">
+      <DateRangePickerCalendar className="w-full rounded-none border-0 bg-transparent">
+        <DateRangePickerHeader className="max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11" />
+        <DateRangePickerGrid className="max-md:[&_td]:h-11 max-md:[&_td>button]:h-11 max-md:[&_td>button]:max-w-11" />
+        <DateRangePickerFooter>
+          <div className="flex items-center justify-between gap-2">
+            <DateRangePickerSelection />
+            <DateRangePickerClear className="max-md:min-h-11 max-md:px-3" />
           </div>
-          <button type="button" className="ct-date-strip-arrow" aria-label="Rolar para datas posteriores"
-            onClick={() => strip.current?.scrollBy({ left: strip.current.clientWidth * .7 })}>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-      <button type="button" onClick={() => { onChange({ from: "", to: "" }); }}>Restaurar período disponível</button>
-    </div>
-  </details>;
+          <DateRangePickerPresets>
+            <DateRangePickerPreset value={{ from: week, to: max }} label="Até 7 dias" className="max-md:min-h-11" />
+            {threeDays !== week && <DateRangePickerPreset value={{ from: threeDays, to: max }} label="Últimos 3 dias" className="max-md:min-h-11" />}
+          </DateRangePickerPresets>
+        </DateRangePickerFooter>
+      </DateRangePickerCalendar>
+    </DateRangePickerContent>
+  </DateRangePicker>;
 }

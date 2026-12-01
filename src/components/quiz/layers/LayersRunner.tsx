@@ -181,6 +181,15 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
   // Mesmo lifetime de fields/history: voltar a uma lâmina não perde seleção.
   // Chave inclui configuração para uma edição X/Y não herdar estado incompatível.
   const [answers, setAnswers] = useState<Record<string, LayerAnswer>>({});
+  const sdbFeedback = funnel.settings?.sdbScoreFeedback === true;
+  const [earned, setEarned] = useState<{ points: number; id: number }>();
+  const scoreAudio = useRef<HTMLAudioElement>(null);
+  const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer.points, 0);
+  useEffect(() => {
+    if (!earned) return;
+    const timeout = window.setTimeout(() => setEarned(undefined), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [earned]);
   const [selectionError, setSelectionError] = useState("");
   const [previewNavigationNotice, setPreviewNavigationNotice] = useState("");
   const [soniaStates, setSoniaStates] = useState<Record<string, SoniaState>>({});
@@ -244,7 +253,20 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
       if (preview) {
         setPreviewNavigationNotice("No funil publicado, esta ação abre o destino externo configurado.");
       } else {
-        window.location.assign(exactUrl ? dest : comRastreio(dest));
+        let destination = dest;
+        if (sdbFeedback) {
+          const url = new URL(destination);
+          if (url.origin === "https://clubedasbolsas6.com.br" && url.pathname === "/sdb03-ca5/") {
+            const raw = fields.telefone || fields.whatsapp || "";
+            const digits = raw.replace(/\D/g, "");
+            const national = /^55\d{10,11}$/.test(digits) ? digits.slice(2) : digits;
+            if (national.length >= 10) url.searchParams.set("telefone", "55" + national);
+            const firstName = (fields.nome || name).trim().split(/\s+/)[0];
+            if (firstName) url.searchParams.set("nome", firstName);
+            destination = url.href;
+          }
+        }
+        window.location.assign(exactUrl ? destination : comRastreio(destination));
       }
       return;
     }
@@ -318,7 +340,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
     setSelectionError('');
     const btn = (step.layers || []).find(l => l.type === 'button');
     const nextDestination = destination || (btn ? buttonDestination(btn) : undefined) || 'next';
-    if (preview || (!nome && !phone && !email && !fls.some(layer => fields[fieldKey(layer)]))) { navigate(nextDestination); return; }
+    if (preview || funnel.settings?.captureWithoutLead || (!nome && !phone && !email && !fls.some(layer => fields[fieldKey(layer)]))) { navigate(nextDestination); return; }
     setSubmitting(true);
     const payload = {
       funnelSlug: funnel.slug,
@@ -364,7 +386,19 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
     funnelSlug: funnel.slug, stepId: step.id, preview,
     previewVideoSeconds: videoLimit > 0 ? videoSeconds : undefined,
     hasFields, submitting, submitFields: destination => submitFields(undefined, destination),
-    previewWidth, answers, setAnswer: (id, answer) => { setAnswers(previous => ({ ...previous, [id]: answer })); setSelectionError(""); },
+    previewWidth, answers, sdbFeedback, setAnswer: (id, answer) => {
+      const gain = answer.points - (answers[id]?.points ?? 0);
+      if (sdbFeedback && gain > 0) {
+        setEarned({ points: gain, id: performance.now() });
+        const audio = scoreAudio.current;
+        if (audio) {
+          if (audio.readyState) audio.currentTime = 0;
+          void audio.play().catch(() => {});
+        }
+      }
+      setAnswers(previous => ({ ...previous, [id]: answer }));
+      setSelectionError("");
+    },
     missingPreviewDestination: preview && !editor && !hasFields
       && !step.layers.some(layer => layer.type === "options" && layer.content.awaitSubmit && !layer.content.multiple)
       ? destination => {
@@ -411,7 +445,10 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
   // ── Heros TIPADOS (roleta/slider) — reaproveitam os StepView do motor antigo ──
   // Renderizam em tela cheia com as CSS-vars de paleta. Roleta = fundo escuro;
   // slider = fundo claro (combina com o resto do funil inlead).
-  const camadas = (step.layers || []).filter((l) => !l.design?.hidden);
+  const camadas = (step.layers || []).filter(layer => !layer.design?.hidden && !(sdbFeedback && (
+    layer.type === "notification" && String(layer.content.text || "").includes("Você ganhou +")
+    || layer.type === "alert" && String(layer.content.text || "").includes("Sua pontuação é:")
+  )));
   const iHero = camadas.findIndex((l) => HERO_TIPADO.has(l.type));
   const hero = iHero >= 0 ? camadas[iHero] : undefined;
   /* Os blocos IRMÃOS do hero. Este ramo desenhava só o hero e descartava o
@@ -620,6 +657,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
         />
       ) : null}
 
+      {sdbFeedback ? <audio ref={scoreAudio} src="https://ctfunil.vercel.app/sdb-claude/snd/pontos.mp3" preload="auto" playsInline /> : null}
       {/* header GLOBAL (settings.header): logo + progresso + voltar.
           Aparece em TODAS as lâminas exceto o HERO (idx 0) e a VSL (lâmina com vídeo). */}
       {(() => {
@@ -691,6 +729,21 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
                 </div>
               );
             })() : null}
+            {sdbFeedback && (hasFields || camadas.some(layer => layer.type === "options")) ? (
+              <div className="grid w-full max-w-[410px] grid-cols-2 gap-2 text-xs">
+                <div className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-orange-950">
+                  Sua pontuação <strong className="block text-base">{totalScore} pontos</strong>
+                </div>
+                <div role="status" aria-live="polite">
+                  {earned ? <motion.div key={earned.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: -5, scale: 0.94 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    className="rounded-xl border border-green-300 bg-green-50 px-3 py-2 text-green-950">
+                    Você ganhou <strong className="block text-base">+{earned.points} pontos</strong>
+                  </motion.div> : null}
+                </div>
+              </div>
+            ) : null}
           </header>
         );
       })()}

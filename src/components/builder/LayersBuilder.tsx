@@ -3,6 +3,7 @@
 import { StatefulButton } from "@/components/referencias/beui/motion/button/stateful";
 
 import RollingNumber from "@/components/ui/RollingNumber";
+import ThiingsPicker from "./ThiingsPicker";
 import StagePreviewRail from "./StagePreviewRail";
 import DeleteConfirmationIcon from "@/components/ui/DeleteConfirmationIcon";
 import WorkspaceNoticeHistory, { recordWorkspaceNotice } from "@/components/workspace/WorkspaceNoticeHistory";
@@ -809,8 +810,9 @@ function LayerFields({ layer, steps, onChange }: { layer: Layer; steps: InleadSt
                   <input value={img.src || ""} onChange={(e) => patch({ image: { type: "emoji", src: e.target.value } })}
                     className={`${inp} text-center text-lg`} placeholder="🔥" maxLength={4} />
                 ) : ehImagem ? (
-                  <><ImageField value={img.src || ""} onChange={(v) => patch({ image: { type: "image", src: v } })} /><a className="mt-1 block text-xs text-ct-blue" href="https://www.thiings.co/things" target="_blank" rel="noreferrer">Explorar ícones Thiings ↗</a></>
+                  <ImageField value={img.src || ""} onChange={(v) => patch({ image: { type: "image", src: v } })} />
                 ) : null}
+                <ThiingsPicker onPick={src => patch({ image: { type: "image", src } })} />
                 <div className="ct-component-settings"><div className="ct-component-pair">
                   <label>Pontos<input aria-label={`Pontos da resposta ${i + 1}`} type="number" value={o.points ?? 0} onChange={e => patch({ points: Number(e.target.value) })} /></label>
                   <label>Valor da resposta<input aria-label={`Valor da resposta ${i + 1}`} value={o.value || ""} placeholder="Ex.: A" onChange={e => patch({ value: e.target.value || undefined })} /></label>

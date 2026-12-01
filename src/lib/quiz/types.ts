@@ -723,6 +723,8 @@ export type WeekAvailability = Record<AvailabilityDay, {
 }>;
 
 export interface FunnelSettings {
+  sdbScoreFeedback?: boolean;
+  captureWithoutLead?: boolean;
   availability?: WeekAvailability;
   objective?: string;
   tone?: string;

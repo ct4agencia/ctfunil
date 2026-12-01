@@ -58,6 +58,7 @@ export function BlockToolbar({ onAction, dragProps }: { onAction: (a: "copy" | "
 
 /** Contexto passado a cada bloco. */
 export interface LayersCtx {
+  sdbFeedback?: boolean;
   design: InleadDesign;
   name: string;
   setName: (v: string) => void;
@@ -1115,6 +1116,7 @@ function OptionsBlock({ layer, ctx, question }: { layer: Layer; ctx: LayersCtx; 
   const showIcon = d.icon && d.icon !== "none";
   const iconStart = d.iconPosition === "start";
   const multiple = !!c.multiple;
+  const reduceIconMotion = useReducedMotion();
   const [localSelection, setLocalSelection] = useState<string[]>([]);
   const sel = ctx.answers?.[layer.id]?.optionIds || localSelection;
   const setSelection = (ids: string[]) => { setLocalSelection(ids); ctx.setAnswer?.(layer.id, selectedAnswer(opts, ids)); };
@@ -1149,7 +1151,7 @@ function OptionsBlock({ layer, ctx, question }: { layer: Layer; ctx: LayersCtx; 
       </div>
     ) : null}
     <div className="grid w-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gap: d.optionGap != null ? `${d.optionGap}px` : cardFoto ? ".7rem" : ".55rem" }}>
-      {opts.map((o) => {
+      {opts.map((o, index) => {
         const img = o.image?.type === "image" ? o.image?.src : null;
         const emoji = o.image?.type === "emoji" ? o.image?.src : o.emoji;
         const active = sel.includes(o.id);
@@ -1196,7 +1198,12 @@ function OptionsBlock({ layer, ctx, question }: { layer: Layer; ctx: LayersCtx; 
             {showIcon && iconStart ? <Chevron color={theme} /> : null}
             {img ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={img} alt="" loading="lazy" decoding="async" className={`rounded-lg object-cover ${multi ? "h-12 w-12" : "h-10 w-10"}`} style={{ order: d.imageAfterText ? 2 : undefined, aspectRatio: d.imageRatio || undefined, height: d.imageRatio ? "auto" : undefined }} />
+              <motion.img src={img} alt="" loading="lazy" decoding="async"
+                initial={ctx.sdbFeedback && !reduceIconMotion ? { opacity: 0.5, y: 5, scale: 0.86 } : false}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: ctx.sdbFeedback && !reduceIconMotion ? index * 0.045 : 0, duration: 0.26 }}
+                className={`rounded-lg ${ctx.sdbFeedback ? multi ? "h-16 w-16 object-contain" : "h-10 w-10 object-contain" : multi ? "h-12 w-12 object-cover" : "h-10 w-10 object-cover"}`}
+                style={{ order: d.imageAfterText ? 2 : undefined, aspectRatio: d.imageRatio || undefined, height: d.imageRatio ? "auto" : undefined }} />
             ) : emoji ? (
               // tamanho do emoji configurável: na referência ele é o peso visual
               // da opção, não um enfeite ao lado do texto
@@ -1259,7 +1266,12 @@ function FieldBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   const label = c.label || c.title;
   const val = ctx.fields[key] || "";
   const onChange = (raw: string) => {
-    const v = isPhone ? maskPhoneBr(raw) : raw;
+    let phone = raw;
+    if (isPhone && ctx.sdbFeedback) {
+      const digits = raw.replace(/\D/g, "");
+      if (/^\s*\+\s*55/.test(raw) || /^55\d{10,11}$/.test(digits)) phone = digits.slice(2);
+    }
+    const v = isPhone ? maskPhoneBr(phone) : raw;
     ctx.setField(key, v);
     if (key === "nome") ctx.setName(v);
   };
