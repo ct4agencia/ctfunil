@@ -86,9 +86,9 @@ export default function WorkspaceDateRange({
   const to = value.to && value.to >= from && value.to <= max ? value.to : max;
   const week = calendarPresetStart(allowEarlierDates ? "" : min, max, 7);
   const threeDays = calendarPresetStart(allowEarlierDates ? "" : min, max, 3);
-  const summary = placeholder && !value.from && !value.to
-    ? placeholder
-    : `${label ? `${label} · ` : ""}${format(from)} até ${format(to)}`;
+  const hasPlaceholder = Boolean(placeholder && !value.from && !value.to);
+  const rangeText = hasPlaceholder ? placeholder : `${format(from)} até ${format(to)}`;
+  const summary = label && !hasPlaceholder ? `${label} · ${rangeText}` : rangeText;
 
   function apply(range: CalendarRange | null) {
     setDraft(range);
@@ -102,10 +102,13 @@ export default function WorkspaceDateRange({
     min={allowEarlierDates ? undefined : min} max={max} closeOnSelect>
     <DateRangePickerTrigger aria-label={summary} className="min-h-9 font-normal max-md:min-h-11">
       <CalendarDays size={16} aria-hidden="true" className="shrink-0 text-ct-dim" />
-      <span className="truncate tabular-nums">{summary}</span>
+      <span className="flex min-w-0 items-baseline gap-1 text-left leading-tight max-sm:flex-col max-sm:gap-0.5">
+        {label && !hasPlaceholder && <span>{label}<span className="max-sm:hidden"> ·</span></span>}
+        <span className="tabular-nums max-sm:text-xs">{rangeText}</span>
+      </span>
       <ChevronDown size={14} aria-hidden="true" className={`shrink-0 text-ct-dim ${open ? "rotate-180" : ""}`} />
     </DateRangePickerTrigger>
-    <DateRangePickerContent shadow className="ct-workspace border-ct-line bg-ct-surface max-md:w-[calc(100vw-1.5rem)]">
+    <DateRangePickerContent shadow className="ct-workspace border-ct-line bg-ct-surface! max-md:w-[calc(100vw-1.5rem)]">
       <DateRangePickerCalendar className="w-full rounded-none border-0 bg-transparent">
         <DateRangePickerHeader className="max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11" />
         <DateRangePickerGrid className="max-md:[&_td]:h-11 max-md:[&_td>button]:h-11 max-md:[&_td>button]:max-w-11" />
