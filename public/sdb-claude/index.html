@@ -146,6 +146,7 @@ label.f{display:block;font-weight:500;font-size:15px;margin:16px 0 8px;color:var
 </style>
 </head>
 <body>
+<audio id="pointsSound" src="snd/pontos.mp3" preload="auto" playsinline></audio>
 <header><div class="hin">
   <div class="prog" id="prog"><div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div></div>
   <div class="points-row" id="pointsRow" hidden>
@@ -214,7 +215,7 @@ const Q = [
   {id:'explicacao', pts:10, img:true, title:'Como você prefere <span class="hl">acompanhar</span> uma explicação?', opts:[['Lendo o passo a passo','explicaPasso'],['Vendo fotos de cada etapa','explicaFotos'],['Assistindo alguém fazer','explicaVideo'],['Com imagens e explicações juntas','explicaJuntas']]},
   {id:'tempo', pts:8, title:'Quanto <span class="hl">tempo</span> você tem <span class="hl">disponível</span> por dia para dedicar às bolsas?', opts:[['1 hora','alarm-clock'],['2 horas','wall-clock'],['3 horas','hourglass-timer'],['+ de 4 horas','calendar']]},
   {id:'ocupacao', pts:8, title:'Qual sua <span class="hl">ocupação</span> hoje?', opts:[['Trabalho CLT','briefcase'],['Trabalho por conta própria','laptop'],['Sou dona de casa','house'],['Sou aposentada','rocking-chair'],['Estou desempregada','resume']]},
-  {id:'cinco-mil', pts:8, title:'Se você ganhasse <span class="hl">R$5.000</span> por mês com seu negócio de bolsas…', sub:'qual seria a primeira coisa que você faria com esse dinheiro?', opts:[['Sair do meu emprego atual','door'],['Abrir meu próprio negócio','shop'],['Ajudar minha família','family'],['Realizar um sonho antigo','trophy']]}
+  {id:'cinco-mil', pts:8, title:'Se você ganhasse <span class="hl">R$5.000</span> por mês com seu negócio de bolsas…', sub:'qual seria a primeira coisa que você faria com esse dinheiro?', opts:[['Sair do meu emprego atual','door'],['Abrir meu próprio negócio','shop'],['Ajudar minha família','emoji-1f469-200d-1f467'],['Realizar um sonho antigo','trophy']]}
 ];
 
 /* ===== Sequência (20 etapas do cdb-src-aluizo) ===== */
@@ -256,9 +257,7 @@ function track(name, extra){
   try { (window.dataLayer = window.dataLayer || []).push(Object.assign({event:name, step:S.cur}, extra || {})); if (window.fbq) window.fbq('trackCustom', name, Object.assign({step:S.cur}, extra || {})); } catch(e){}
 }
 /* Pré-carrega o efeito original e libera a reprodução no primeiro gesto. */
-const pointsAudio = new Audio(CFG.SOM);
-pointsAudio.preload = 'auto';
-pointsAudio.volume = CFG.SOM_VOL;
+const pointsAudio = document.getElementById('pointsSound');
 let audioContext, pointsBuffer;
 function prepararSom(){
   if (audioContext) return;
@@ -276,16 +275,17 @@ function prepararSom(){
 }
 document.addEventListener('click', prepararSom, {capture:true, once:true});
 function som(){
-  if (audioContext?.state === 'running' && pointsBuffer){
+  function fallback(){
+    if (audioContext?.state !== 'running' || !pointsBuffer) return;
     const source = audioContext.createBufferSource(), volume = audioContext.createGain();
     source.buffer = pointsBuffer;
     volume.gain.value = CFG.SOM_VOL;
     source.connect(volume).connect(audioContext.destination);
     source.start();
-    return;
   }
-  pointsAudio.currentTime = 0;
-  pointsAudio.play().catch(() => {});
+  // Chamada síncrona dentro do clique, inclusive no Safari móvel.
+  if (pointsAudio.readyState) pointsAudio.currentTime = 0;
+  pointsAudio.play().catch(fallback);
 }
 function toast(n){
   toastN.textContent = '+' + n + ' pontos';
