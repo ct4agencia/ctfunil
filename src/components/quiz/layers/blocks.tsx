@@ -14,6 +14,7 @@ import { DedoArrasta } from "../ui";
 import dynamic from "next/dynamic";
 import { entradaBloco, prefereMenosMovimento, DUR, EASE } from "@/lib/quiz/motion";
 import { estiloOpcao, estiloCheck, gradienteTema } from "@/lib/quiz/resina";
+import { sdbOptionImage } from "./sdb-media";
 import { buttonDestination, selectedAnswer, componentIdentity } from "@/lib/quiz/layers/component-settings";
 import { ComponentFrame, interactiveStyles } from "./ComponentFrame";
 import { faixaConfig } from "@/lib/quiz/layers/faixa";
@@ -59,6 +60,7 @@ export function BlockToolbar({ onAction, dragProps }: { onAction: (a: "copy" | "
 /** Contexto passado a cada bloco. */
 export interface LayersCtx {
   sdbFeedback?: boolean;
+  sdbDockedButton?: string;
   design: InleadDesign;
   name: string;
   setName: (v: string) => void;
@@ -108,6 +110,10 @@ export function interpHtml(html: string | undefined, ctx: LayersCtx): string {
     .replace(/\{nome\}/gi, cap(ctx.name) || "você");
   // {estado} com concordância de preposição (da Bahia / do Paraná / de São Paulo)
   out = interpEstado(out, ctx.estado);
+  if (ctx.sdbFeedback) {
+    out = out.replace(/color:\s*rgb\(212,\s*105,\s*117\)/gi, "color:var(--sdb-accent)")
+      .replace(/color:\s*rgb\((?:0,\s*0,\s*0|9,\s*9,\s*11)\)/gi, "color:var(--sdb-ink)");
+  }
   return out.replace(/\{cidade\}/gi, ctx.cidade || "sua cidade").replace(/\{pontos\}/gi, String(Object.values(ctx.answers || {}).reduce((sum, answer) => sum + answer.points, 0)));
 }
 
@@ -137,8 +143,8 @@ const ROUND: Record<string, string> = {
 function radius(d: InleadDesign): string { return ROUND[d.rounded || "rounded-2xl"] || "1rem"; }
 
 /** HTML do Quill renderizado verbatim (cores/negrito inline preservados). */
-function Html({ html, className, style }: { html: string; className?: string; style?: React.CSSProperties }) {
-  return <div className={`lyr-html ${className || ""}`} style={style} dangerouslySetInnerHTML={{ __html: html }} />;
+function Html({ html, className, style, skin }: { html: string; className?: string; style?: React.CSSProperties; skin?: string }) {
+  return <div className={`lyr-html ${className || ""}`} style={style} data-skin={skin} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 // ── alinhamento (design.align) + opacidade (design.opacity) genéricos por bloco ──
@@ -168,7 +174,7 @@ function remContent(ctx: LayersCtx): number { return Number(ctx.design.contentSi
 
 // ─────────────────────────────── CLEAR ──────────────────────────────
 function ClearBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
-  const alt = remOf(layer.content.clear, 1);
+  const alt = Math.min(remOf(layer.content.clear, 1), ctx.sdbFeedback ? 0.25 : Infinity);
   /* FILETE: o mesmo espaço, com um traço curto no meio. É o divisor da
      referência — antes ficava fixo dentro das telas de hero e VSL, então não
      aparecia no construtor nem podia ser tirado. */
@@ -196,6 +202,18 @@ function AlertBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   const theme = ctx.design.themeColor || "#ea580c";
   const reducedMotion = useReducedMotion();
   const initial = reducedMotion ? false : { opacity: 0, y: 8 };
+  if (ctx.sdbFeedback && style === "custom") {
+    const html = interpHtml(layer.content.text, ctx);
+    const oldShell = /^<div style="background:(#[a-f\d]+)[^"]*max-width:[^"]*">/i;
+    const inherited = html.match(oldShell);
+    const fill = inherited?.[1]?.toLowerCase() || "";
+    const skin = fill === "#e9fff1" ? "score"
+      : ["#fff6e6", "#ffe6ee", "#ffe6e3"].includes(fill) ? "note"
+      : html.includes("Conheça o que usar") ? "info" : "plain";
+    return <Html html={inherited ? html.replace(oldShell, "<div>") : html}
+      className="sdb-alert" style={{ color: ctx.design.contentColor }}
+      skin={skin} />;
+  }
   /* PÍLULA: cápsula preenchida com o gradiente do tema, centrada. É o "selo"
      do topo da captura — que antes vivia fixo dentro da tela e por isso não
      aparecia no construtor nem podia ser editado. */
@@ -370,7 +388,8 @@ function ButtonBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   const destinationHintId = useId();
   const d = layer.design || {};
   const basis = Number(d.basis) || 100;
-  const bg = d.backgroundColor || ctx.design.themeColor || "#ea580c";
+  const docked = ctx.sdbDockedButton === layer.id;
+  const bg = d.backgroundColor || ctx.design.themeColor || (docked ? "#A85A55" : "#ea580c");
   const dest = buttonDestination(layer);
   const isExternal = typeof dest === "string" && /^https?:\/\//i.test(dest);
 
@@ -415,7 +434,7 @@ function ButtonBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
     : null;
   // Efeito de animação configurável (igual a roleta): brilho que varre + pulsar.
   // Pulsa o wrapper (não conflita com o transform do motion); brilho vai no botão.
-  const effect = missingDestination ? "none" : (d.effect as string) || "none";
+  const effect = missingDestination ? "none" : (d.effect as string) || (docked ? "shine-pulse" : "none");
   const pulseCls = effect === "pulse" || effect === "shine-pulse" ? "fx-pulse" : "";
   const shineCls = effect === "shine" || effect === "shine-pulse" ? "fx-shine" : "";
   // Botão-IMAGEM (estilo inlead: o CTA é um PNG clicável, ex. botão verde "INICIAR").
@@ -425,7 +444,7 @@ function ButtonBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   const whileTap = reducedMotion ? undefined : { scale: 0.97 };
   if (imgSrc) {
     return (
-      <div className={`${hAlign(d)} w-full ${pulseCls}`} style={{ maxWidth: `${basis}%` }}>
+      <div className={`${hAlign(d)} w-full ${pulseCls} ${ctx.sdbFeedback ? "sdb-start" : ""}`} style={{ maxWidth: `${basis}%` }}>
         <motion.button type="button" {...componentIdentity(layer)} aria-label={c.label || "Continuar"} onClick={onClick} disabled={ctx.submitting || missingDestination}
           aria-describedby={missingDestination ? destinationHintId : undefined}
           initial={initial} animate={{ opacity: 1, y: 0 }}
@@ -438,22 +457,24 @@ function ButtonBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
     );
   }
   return (
-    <div className={`${hAlign(d)} w-full ${pulseCls}`} style={{ maxWidth: `${basis}%` }}>
+    <div className={`${hAlign(d)} w-full ${docked ? "" : pulseCls}`} style={{ maxWidth: `${docked ? 100 : basis}%` }}>
       <motion.button type="button" {...componentIdentity(layer)}
+        data-pulse={docked && !!pulseCls ? "" : undefined}
+        data-shine={docked && !!shineCls ? "" : undefined}
         onClick={onClick} disabled={ctx.submitting || missingDestination}
         aria-describedby={missingDestination ? destinationHintId : undefined}
         initial={initial} animate={{ opacity: 1, y: 0 }}
         whileTap={whileTap}
-        className={`ct-interactive w-full font-bold disabled:opacity-60 ${shineCls}`}
+        className={`ct-interactive w-full font-bold disabled:opacity-60 ${docked ? "sdb-cta" : shineCls}`}
         style={interactiveStyles({
           background: bg, color: d.color || "#fff",
           borderStyle: "solid", borderWidth: d.borderColor ? 1 : 0, borderColor: d.borderColor || "transparent",
-          borderRadius: radius(ctx.design), minHeight: ctx.design.elementSize || "64px",
-          fontSize: `${remContent(ctx) + 1}px`, padding: "0 1.25rem",
+          borderRadius: docked ? "99px" : radius(ctx.design), minHeight: docked ? "56px" : ctx.design.elementSize || "64px",
+          fontSize: docked ? "14px" : `${remContent(ctx) + 1}px`, padding: docked ? "0 18px" : "0 1.25rem",
           // GRADIENTE + HALO da cor do botão. A referência não usa cor chapada:
           // o degradê dá volume e o halo destaca o CTA do fundo claro sem
           // precisar de borda. `sombraChapada` volta ao antigo se alguém quiser.
-          ...(d.relief === false ? { boxShadow: "none" } : d.sombraChapada
+          ...(docked ? { boxShadow: "0 3px 8px #a85a5530" } : d.relief === false ? { boxShadow: "none" } : d.sombraChapada
             ? { boxShadow: "0 12px 24px -10px rgba(0,0,0,.3)" }
             : {
                 background: `linear-gradient(135deg, ${bg} 0%, ${escurecerHex(bg, 0.18)} 100%)`,
@@ -1116,7 +1137,6 @@ function OptionsBlock({ layer, ctx, question }: { layer: Layer; ctx: LayersCtx; 
   const showIcon = d.icon && d.icon !== "none";
   const iconStart = d.iconPosition === "start";
   const multiple = !!c.multiple;
-  const reduceIconMotion = useReducedMotion();
   const [localSelection, setLocalSelection] = useState<string[]>([]);
   const sel = ctx.answers?.[layer.id]?.optionIds || localSelection;
   const setSelection = (ids: string[]) => { setLocalSelection(ids); ctx.setAnswer?.(layer.id, selectedAnswer(opts, ids)); };
@@ -1142,6 +1162,28 @@ function OptionsBlock({ layer, ctx, question }: { layer: Layer; ctx: LayersCtx; 
     ctx.navigate(o.destination || "next");
   };
 
+  if (ctx.sdbFeedback) return (
+    <div className="w-full">
+      {intro ? <Html html={interpHtml(intro, ctx)} className="mb-3" /> : null}
+      <div className="sdb-options" data-multi-col={cols > 1 ? "" : undefined}
+        data-photo={cardFoto ? "" : undefined} style={{ gridTemplateColumns: `repeat(${cols},minmax(0,1fr))` }}>
+        {opts.map(option => {
+          const media = option.image;
+          const active = sel.includes(option.id);
+          return <button key={option.id} type="button" className="sdb-option" aria-pressed={active} onClick={() => pick(option)}>
+            {media?.src || option.emoji ? <span className="sdb-option-icon" aria-hidden="true">
+              {media?.type === "image" ?
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={media.src ? sdbOptionImage(media.src) : undefined} alt="" decoding="async" /> : media?.src || option.emoji}
+            </span> : null}
+            <Html html={interpHtml(option.label, ctx)} className="sdb-option-label" />
+            {d.icon !== "none" ? <span className="sdb-option-mark" aria-hidden="true">{active ? "✓" : null}</span> : null}
+          </button>;
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div className={`${hAlign(d)} w-full`} style={{ maxWidth: `${obasis}%` }}>
     {c.introductionType === "video" && <VideoIntroduction layer={layer} ctx={ctx}/>}
@@ -1151,7 +1193,7 @@ function OptionsBlock({ layer, ctx, question }: { layer: Layer; ctx: LayersCtx; 
       </div>
     ) : null}
     <div className="grid w-full" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gap: d.optionGap != null ? `${d.optionGap}px` : cardFoto ? ".7rem" : ".55rem" }}>
-      {opts.map((o, index) => {
+      {opts.map((o) => {
         const img = o.image?.type === "image" ? o.image?.src : null;
         const emoji = o.image?.type === "emoji" ? o.image?.src : o.emoji;
         const active = sel.includes(o.id);
@@ -1198,12 +1240,7 @@ function OptionsBlock({ layer, ctx, question }: { layer: Layer; ctx: LayersCtx; 
             {showIcon && iconStart ? <Chevron color={theme} /> : null}
             {img ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <motion.img src={img} alt="" loading="lazy" decoding="async"
-                initial={ctx.sdbFeedback && !reduceIconMotion ? { opacity: 0.5, y: 5, scale: 0.86 } : false}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: ctx.sdbFeedback && !reduceIconMotion ? index * 0.045 : 0, duration: 0.26 }}
-                className={`rounded-lg ${ctx.sdbFeedback ? multi ? "h-16 w-16 object-contain" : "h-10 w-10 object-contain" : multi ? "h-12 w-12 object-cover" : "h-10 w-10 object-cover"}`}
-                style={{ order: d.imageAfterText ? 2 : undefined, aspectRatio: d.imageRatio || undefined, height: d.imageRatio ? "auto" : undefined }} />
+              <img src={img} alt="" loading="lazy" decoding="async" className={`rounded-lg object-cover ${multi ? "h-12 w-12" : "h-10 w-10"}`} style={{ order: d.imageAfterText ? 2 : undefined, aspectRatio: d.imageRatio || undefined, height: d.imageRatio ? "auto" : undefined }} />
             ) : emoji ? (
               // tamanho do emoji configurável: na referência ele é o peso visual
               // da opção, não um enfeite ao lado do texto
@@ -1405,6 +1442,18 @@ function ProgressLoadingBlock({ layer, ctx, editando }: { layer: Layer; ctx: Lay
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [c.destination, c.type, ctx, editando, secs, start]);
+  if (ctx.sdbFeedback) return <div className="sdb-loading">
+    <div className="sdb-loading-ring" role="progressbar" aria-label="Análise das respostas"
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" stroke="#E3B2AD" strokeWidth="8" fill="none" />
+        <circle cx="60" cy="60" r="52" stroke="var(--sdb-accent)" strokeWidth="8" fill="none"
+          strokeLinecap="round" strokeDasharray="327" strokeDashoffset={327 * (1 - pct / 100)} />
+      </svg>
+      <strong>{Math.round(pct)}%</strong>
+    </div>
+    {c.description ? <Html html={interpHtml(c.description, ctx)} /> : null}
+  </div>;
   return (
     <div className="mx-auto w-full max-w-sm text-center">
       {c.show_title && c.title ? <p className="mb-2 font-bold" style={{ fontSize: `${remContent(ctx) + 2}px` }}>{c.title}</p> : null}

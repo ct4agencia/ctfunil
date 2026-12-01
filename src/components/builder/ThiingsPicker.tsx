@@ -2,8 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 
-type Icon = [slug: string, asset: string, name: string, categories: number[]];
-type Catalog = { version: string; categories: string[]; items: Icon[] };
+type Icon = [slug: string, asset: string, name: string, categories: number[], namePt?: string];
+type Catalog = { version: string; categories: string[]; categoriesPt?: string[]; items: Icon[] };
 
 const pageSize = 60;
 let catalogPromise: Promise<Catalog> | undefined;
@@ -17,10 +17,15 @@ function loadCatalog() {
   });
 }
 
-const terms: Record<string, string> = {
-  bolsa: "bag", mulher: "woman", carteira: "wallet", costura: "sewing",
-  relogio: "clock", dinheiro: "money", estrela: "star", coracao: "heart",
-  familia: "family", presente: "gift", costureira: "seamstress",
+const terms: Record<string, string[]> = {
+  bolsa: ["bag", "purse"], mochila: ["backpack"],
+  mulher: ["woman", "women", "female"], carteira: ["wallet", "purse"],
+  costura: ["sewing", "needle", "thread"], croche: ["crochet"],
+  relogio: ["clock", "watch"], tempo: ["time", "clock", "timer", "hourglass", "watch"],
+  cronometro: ["stopwatch", "timer"], ampulheta: ["hourglass"],
+  dinheiro: ["money", "cash", "coin"], estrela: ["star"], coracao: ["heart"],
+  familia: ["family"], presente: ["gift"], costureira: ["seamstress"],
+  tecido: ["fabric", "cloth"], artesanato: ["craft", "handmade"],
 };
 const normalize = (value: string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const iconUrl = (asset: string) => `https://thiings-assets.com/i/${asset}/160.avif`;
@@ -40,10 +45,11 @@ export default function ThiingsPicker({ onPick }: { onPick: (url: string) => voi
 
   const matches = useMemo(() => {
     const words = normalize(query).trim().split(/\s+/).filter(Boolean);
-    return (catalog?.items ?? []).filter(([slug, , name, categories]) => {
+    return (catalog?.items ?? []).filter(([slug, , name, categories, namePt]) => {
       if (!words.length) return true;
-      const text = normalize([slug, name, ...categories.map(i => catalog?.categories[i])].join(" "));
-      return words.every(word => text.includes(word) || (terms[word] && text.includes(terms[word])));
+      const text = normalize([slug, name, namePt,
+        ...categories.flatMap(i => [catalog?.categories[i], catalog?.categoriesPt?.[i]])].join(" "));
+      return words.every(word => text.includes(word) || terms[word]?.some(term => text.includes(term)));
     });
   }, [catalog, query]);
 
@@ -68,12 +74,12 @@ export default function ThiingsPicker({ onPick }: { onPick: (url: string) => voi
       {catalog ? <>
         <p className="my-3 text-sm text-neutral-600" role="status">{matches.length.toLocaleString("pt-BR")} ícones</p>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {matches.slice(page * pageSize, (page + 1) * pageSize).map(([slug, asset, name]) => (
-            <button key={slug} type="button" title={name} className="grid justify-items-center gap-1 rounded-lg border p-1.5 text-xs hover:bg-neutral-100"
+          {matches.slice(page * pageSize, (page + 1) * pageSize).map(([slug, asset, name, , namePt]) => (
+            <button key={slug} type="button" title={namePt || name} className="grid justify-items-center gap-1 rounded-lg border p-1.5 text-xs hover:bg-neutral-100"
               onClick={() => { onPick(iconUrl(asset)); dialog.current?.close(); }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={iconUrl(asset)} alt="" width="48" height="48" loading="lazy" decoding="async" />
-              <span className="max-w-full truncate">{name}</span>
+              <span className="max-w-full truncate">{namePt || name}</span>
             </button>
           ))}
         </div>

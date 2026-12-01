@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Funnel } from "@/lib/quiz/types";
 import type { InleadStep, InleadDesign } from "@/lib/quiz/layers/types";
 import { PreviewScrollContext } from "./PreviewScrollContext";
+import "./sdb.css";
 import { ComponentFrame } from "./ComponentFrame";
 import { matchesDisplay, plainLabel, buttonDestination } from "@/lib/quiz/layers/component-settings";
 import type { LayerAnswer, Layer } from "@/lib/quiz/layers/types";
@@ -196,6 +197,12 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
   const [submitting, setSubmitting] = useState(false);
 
   const step = steps[idx];
+  const dockedButton = sdbFeedback && idx > 0 ? step?.layers?.findLast(layer =>
+    layer.type === "button" && !layer.content.imageSrc && !layer.design?.hidden &&
+    matchesDisplay(layer, answers, fields) &&
+    !(layer.display?.device === "mobile" && (previewWidth ?? 0) >= 768) &&
+    !(layer.display?.device === "desktop" && previewWidth != null && previewWidth < 768)
+  ) : undefined;
   const importedLayout = step?.layers?.some(layer => layer.type === "html" && layer.content.importedDesign && !layer.design?.hidden);
   const isDesktopPreview = previewWidth == null ? previewDesktop : previewWidth >= 768;
   const videoLimit = preview && simulateVideoTime ? Math.max(0, ...(step?.layers ?? [])
@@ -386,7 +393,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
     funnelSlug: funnel.slug, stepId: step.id, preview,
     previewVideoSeconds: videoLimit > 0 ? videoSeconds : undefined,
     hasFields, submitting, submitFields: destination => submitFields(undefined, destination),
-    previewWidth, answers, sdbFeedback, setAnswer: (id, answer) => {
+    previewWidth, answers, sdbFeedback, sdbDockedButton: dockedButton?.id, setAnswer: (id, answer) => {
       const gain = answer.points - (answers[id]?.points ?? 0);
       if (sdbFeedback && gain > 0) {
         setEarned({ points: gain, id: performance.now() });
@@ -445,7 +452,9 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
   // ── Heros TIPADOS (roleta/slider) — reaproveitam os StepView do motor antigo ──
   // Renderizam em tela cheia com as CSS-vars de paleta. Roleta = fundo escuro;
   // slider = fundo claro (combina com o resto do funil inlead).
-  const camadas = (step.layers || []).filter(layer => !layer.design?.hidden && !(sdbFeedback && (
+  const sdbQuestion = sdbFeedback && step.layers.some(layer => layer.type === "options" && !layer.design?.hidden);
+  const camadas = (step.layers || []).filter((layer, index) => !layer.design?.hidden && !(sdbFeedback && (
+    ((sdbQuestion || idx === 0) && index === 0 && layer.type === "clear" && !layer.content.linha) ||
     layer.type === "notification" && String(layer.content.text || "").includes("Você ganhou +")
     || layer.type === "alert" && String(layer.content.text || "").includes("Sua pontuação é:")
   )));
@@ -596,7 +605,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
             </div>
           ) : null}
         </main>
-        <ScrollHint dep={idx} enabled={scrollHintLigado} />
+        <ScrollHint dep={idx} enabled={!sdbFeedback && scrollHintLigado} />
       </div></>
     );
   }
@@ -604,8 +613,9 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
   return (
     <LayersEditContext.Provider value={editor ?? null}>
     {videoControls}
-    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip" style={{
+    <div className={`relative flex min-h-[100dvh] flex-col overflow-x-clip ${sdbFeedback ? "sdb-funnel" : ""}`} style={{
       ...typographyStyles(design), backgroundColor: pageBg, color: design.contentColor || "#000",
+      ...(sdbFeedback ? { fontFamily: undefined, "--funnel-title-font": "inherit", "--sdb-bg": pageBg, "--sdb-ink": design.contentColor || "#3A2522", "--sdb-accent": design.themeColor || "#A85A55" } as React.CSSProperties : {}),
       backgroundImage: !step.design?.backgroundColor && !stageImage && design.backgroundType === "gradient"
         ? `linear-gradient(${designNumber(design.gradientAngle,135,0,360)}deg,${pageBg},${design.gradientColor || "#e1eef8"})`
         : !stageImage && design.backgroundType === "effect" ? `radial-gradient(${design.themeColor || "#ea580c"} 1px, transparent 1px)` : undefined,
@@ -660,7 +670,36 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
       {sdbFeedback ? <audio ref={scoreAudio} src="https://ctfunil.vercel.app/sdb-claude/snd/pontos.mp3" preload="auto" playsInline /> : null}
       {/* header GLOBAL (settings.header): logo + progresso + voltar.
           Aparece em TODAS as lâminas exceto o HERO (idx 0) e a VSL (lâmina com vídeo). */}
-      {(() => {
+      {sdbFeedback ? (() => {
+        const sections = [steps.slice(0, 5), steps.slice(5, 8), steps.slice(8, 12), steps.slice(12)];
+        const widths = sections.map((section, index) => {
+          const start = [0, 5, 8, 12][index];
+          return section.length ? Math.max(0, Math.min(100, (idx - start + 1) * 100 / section.length)) : 0;
+        });
+        const showScore = hasFields || camadas.some(layer => layer.type === "options");
+        return <header className="sdb-header" style={{ background: pageBg }}>
+          <div className="sdb-header-inner">
+            <div className="sdb-progress" role="progressbar" aria-label="Progresso do funil"
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((idx + 1) * 100 / total)}>
+              {widths.map((width, i) => <span key={i}><i style={{ width: `${width}%` }} /></span>)}
+            </div>
+            {showScore ? <div className="sdb-points">
+              <div className="sdb-points-card">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/sdb-claude/img/thiings/star.webp" alt="" />
+                <span>Sua pontuação<strong key={totalScore} data-earned={totalScore > 0}>{totalScore} pontos</strong></span>
+              </div>
+              <div role="status" aria-live="polite">
+                {earned ? <div key={earned.id} className="sdb-points-card" data-reward="">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/sdb-claude/img/thiings/sparkle.webp" alt="" />
+                  <span>Você ganhou<strong>+{earned.points} pontos</strong></span>
+                </div> : null}
+              </div>
+            </div> : null}
+          </div>
+        </header>;
+      })() : (() => {
         const g = ((funnel.settings as { header?: Record<string, boolean> })?.header || {}) as Record<string, boolean | undefined>;
         const ov = (step.headerOverride || {}) as Record<string, boolean | undefined>;
         const eff = (k: string) => (ov[k] !== undefined ? ov[k] : g[k]) || false;
@@ -729,21 +768,6 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
                 </div>
               );
             })() : null}
-            {sdbFeedback && (hasFields || camadas.some(layer => layer.type === "options")) ? (
-              <div className="grid w-full max-w-[410px] grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-orange-950">
-                  Sua pontuação <strong className="block text-base">{totalScore} pontos</strong>
-                </div>
-                <div role="status" aria-live="polite">
-                  {earned ? <motion.div key={earned.id}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: -5, scale: 0.94 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    className="rounded-xl border border-green-300 bg-green-50 px-3 py-2 text-green-950">
-                    Você ganhou <strong className="block text-base">+{earned.points} pontos</strong>
-                  </motion.div> : null}
-                </div>
-              </div>
-            ) : null}
           </header>
         );
       })()}
@@ -761,7 +785,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
       })()}
 
       {/* conteúdo */}
-      <main className={`relative z-10 flex flex-1 flex-col ${importedLayout ? "" : "px-5 py-6"}`} style={{ justifyContent: ALIGN[design.verticalAlign || "justify-start"] || "flex-start" }}>
+      <main className={`relative z-10 flex flex-1 flex-col ${sdbFeedback ? "sdb-main" : importedLayout ? "" : "px-5 py-6"}`} style={{ justifyContent: ALIGN[design.verticalAlign || "justify-start"] || "flex-start" }}>
         <AnimatePresence mode="wait">
           <motion.div
             key={idx}
@@ -771,8 +795,9 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
             initial={primeiroPaint.current ? false : { opacity: 0, y: reducePreviewMotion ? 0 : 14 }}
             animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducePreviewMotion ? 0 : -8 }}
             transition={{ duration: 0.28 }}
-            className="mx-auto flex w-full flex-col"
-            style={{ maxWidth: importedLayout ? undefined : containerMax(design.container), gap: `${designNumber(design.gap,.6,0,3)}rem` }}
+            className={`mx-auto flex w-full flex-col ${sdbFeedback ? "sdb-stage" : ""}`}
+            data-question={sdbFeedback && camadas.some(layer => layer.type === "options") ? "" : undefined}
+            style={sdbFeedback ? undefined : { maxWidth: importedLayout ? undefined : containerMax(design.container), gap: `${designNumber(design.gap,.6,0,3)}rem` }}
           >
             {(() => {
               /* Bloco OCULTO fica de fora aqui, na origem. O `Block` já pulava
@@ -780,7 +805,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
                  direto e nunca olhavam o campo — então "ocultar" não fazia nada
                  nessas lâminas, e o botão parecia quebrado. Desocultar continua
                  possível pela lista do painel, que mostra ocultos riscados. */
-              const ls = (step.layers || []).filter((l) => !l.design?.hidden);
+              const ls = camadas.filter(layer => layer.id !== dockedButton?.id);
               /* MODO EDITOR desenha a MESMA tela do site.
                  Enquanto o editor renderizava a pilha de blocos crua e o site
                  renderizava a tela pronta, os dois nunca batiam — nenhum ajuste
@@ -1192,7 +1217,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
               const out: React.ReactNode[] = [];
               for (let k = 0; k < ls.length; k++) {
                 const l = ls[k];
-                if (l.type === "image" && ls[k + 1]?.type === "image") {
+                if (!sdbFeedback && l.type === "image" && ls[k + 1]?.type === "image") {
                   const grp = [l];
                   while (ls[k + 1]?.type === "image") grp.push(ls[++k]);
                   out.push(
@@ -1221,13 +1246,18 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
         {selectionError && <p role="alert" className="mx-auto my-3 max-w-lg rounded-lg bg-red-50 p-3 text-sm text-red-800">{selectionError}</p>}
       </main>
 
+      {dockedButton ? <div className="sdb-dock"><div className="sdb-dock-inner">
+        {editor ? <EditableBlockList layers={[dockedButton]} ctx={ctx} question={question} editor={editor} />
+          : <Block layer={dockedButton} ctx={ctx} question={question} />}
+      </div></div> : null}
+
       {funnel.settings?.footer ? (
         <footer className="relative z-10 px-5 pb-6 pt-2 text-center text-xs opacity-50">{funnel.settings.footer}</footer>
       ) : null}
 
       {/* setinha pulsante "role pra baixo" — liga/desliga em Design → Header.
           Chave ausente = ligada (é o estado de todos os funis publicados). */}
-      <ScrollHint dep={idx} enabled={scrollHintLigado} />
+      <ScrollHint dep={idx} enabled={!sdbFeedback && scrollHintLigado} />
     </div>
     </LayersEditContext.Provider>
   );
