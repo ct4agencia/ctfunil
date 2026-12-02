@@ -48,6 +48,11 @@ export function comRastreio(destino: string): string {
     const atual = new URLSearchParams(window.location.search);
     const url = new URL(destino);
 
+    const waba = atual.get("waba");
+    if (waba && url.origin === window.location.origin && !url.searchParams.has("waba")) {
+      url.searchParams.set("waba", waba);
+    }
+
     for (const chave of PARAMS_RASTREIO) {
       const valor = atual.get(chave);
       if (valor && !url.searchParams.has(chave)) url.searchParams.set(chave, valor);

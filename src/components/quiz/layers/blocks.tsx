@@ -157,6 +157,12 @@ function opacityOf(d?: any): number | undefined { const o = d?.opacity; return o
 
 // ─────────────────────────────── TEXT ───────────────────────────────
 function TextBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
+  const rawText = layer.content.text || "";
+  const isWhatsappNote = rawText.includes(".whatsapp-return-note") && rawText.includes("Caso o botão não funcione");
+  // Este aviso já é liberado pelo relógio em Block.
+  const text = isWhatsappNote
+    ? rawText.replace(/<style\b[^>]*>[^<]*\.whatsapp-return-note[^<]*<\/style>/gi, "").replace(/\\(["'])/g, "$1")
+    : rawText;
   const basis = Number(layer.design?.basis) || 100;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const d = layer.design as any;
@@ -166,7 +172,7 @@ function TextBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   const fs = Number(d?.fontSize) || remContent(ctx); // tamanho por bloco (sobrepõe o global)
   return (
     <div className={`${hAlign(d)} w-full`} style={{ maxWidth: `${basis}%`, textAlign }}>
-      <Html html={interpHtml(layer.content.text, ctx)} style={{ fontSize: `${fs}px`, color: ctx.design.contentColor || "#000" }} />
+      <Html html={interpHtml(text, ctx)} style={{ fontSize: `${fs}px`, color: ctx.design.contentColor || "#000" }} />
     </div>
   );
 }

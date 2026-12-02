@@ -25,6 +25,7 @@ import { getPalette, paletteVars } from "@/lib/quiz/theme";
 import { estiloPilulaPergunta } from "@/lib/quiz/resina";
 // leva utm/xcod/sck da página para o checkout — os botões não são links, então
 // a UTMify não os reescreve
+import { wabaLinkTemplate, whatsappNumber } from "@/lib/quiz/wabas";
 import { comRastreio } from "@/lib/quiz/rastreio";
 import ResinaQuiz from "../ResinaQuiz";
 import ResinaHero from "../ResinaHero";
@@ -260,6 +261,23 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
       if (preview) {
         setPreviewNavigationNotice("No funil publicado, esta ação abre o destino externo configurado.");
       } else {
+        const whatsapp = wabaLinkTemplate(dest);
+        if (whatsapp) {
+          const instance = new URLSearchParams(window.location.search).get("waba") ?? "";
+          const fallback = () => setPreviewNavigationNotice("Volte à conversa original no WhatsApp e envie a mensagem exibida abaixo do botão.");
+          if (!instance) { fallback(); return; }
+          void fetch("/api/waba?" + new URLSearchParams({ instance }))
+            .then(async response => {
+              if (!response.ok) { fallback(); return; }
+              const { phone } = await response.json();
+              const number = typeof phone === "string" && whatsappNumber(phone);
+              if (!number) { fallback(); return; }
+              whatsapp.pathname = "/" + number;
+              window.location.assign(whatsapp.href);
+            })
+            .catch(fallback);
+          return;
+        }
         let destination = dest;
         if (sdbFeedback) {
           const url = new URL(destination);
@@ -1241,7 +1259,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
           </motion.div>
         </AnimatePresence>
         {preview && <div role="status" className="mx-auto max-w-lg">
-          {previewNavigationNotice && <p className="my-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-900">{previewNavigationNotice}</p>}
+          {previewNavigationNotice && <p role="status" className="my-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-900">{previewNavigationNotice}</p>}
         </div>}
         {selectionError && <p role="alert" className="mx-auto my-3 max-w-lg rounded-lg bg-red-50 p-3 text-sm text-red-800">{selectionError}</p>}
       </main>

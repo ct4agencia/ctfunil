@@ -1,6 +1,6 @@
 export const settingsSection = {
   label: "Abas de Configurações", group: "Configurações", path: "/ctfunil/configuracoes", tabs: [
-    ["geral", "Geral"], ["assistente", "Assistente"], ["importacao", "Importação"],
+    ["geral", "Geral"], ["assistente", "Assistente"], ["importacao", "Importação"], ["wabas", "WABAs"],
   ],
 } as const;
 

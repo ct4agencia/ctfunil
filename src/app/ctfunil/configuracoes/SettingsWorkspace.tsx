@@ -11,6 +11,8 @@ import { settingsSection } from "@/components/workspace/section-links";
 import { ThemeButton, WorkspaceFrame } from "@/components/workspace/WorkspaceFrame";
 import { ASSISTANT_SETTINGS_PATH, geminiKeyPattern, geminiModelPattern, readWorkspaceSettings, saveAssistantSettings, saveImportMode, type ImportMode } from "@/lib/assistant/workspace-settings";
 
+import WabaSettings, { type WabaRow } from "./WabaSettings";
+
 const tabs = settingsSection.tabs;
 const configurationLinks = [
   { href: ASSISTANT_SETTINGS_PATH, icon: Sparkles, title: "Configuração de API (IA)", description: "Chave, modelos e teste de conexão do Gemini." },
@@ -290,7 +292,7 @@ function SettingsContent({ section }: { section: Section }) {
   </>;
 }
 
-export default function SettingsWorkspace({ section, accountEmail }: { section: Section; accountEmail?: string }) {
+export default function SettingsWorkspace({ section, accountEmail, wabas }: { section: Section; accountEmail?: string; wabas: WabaRow[] | null }) {
   const reduceMotion = useReducedMotion();
 
   return <WorkspaceFrame title="Configurações" activeTab={section} accountEmail={accountEmail}>
@@ -307,6 +309,6 @@ export default function SettingsWorkspace({ section, accountEmail }: { section: 
         </Link>)}
       </nav>
     </LayoutGroup>
-    <SettingsContent key={section} section={section} />
+    {section === "wabas" ? <WabaSettings rows={wabas} /> : <SettingsContent key={section} section={section} />}
   </WorkspaceFrame>;
 }
