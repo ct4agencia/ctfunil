@@ -18,7 +18,7 @@ export default async function SettingsPage({ searchParams }: {
   if (section === "wabas") {
     try {
       const { data, error } = await createAdminClient().from("waba_instances")
-        .select("instance_id,phone,name").order("name").order("instance_id");
+        .select("instance_id,phone,name,created_at").order("created_at", { ascending: false }).order("instance_id");
       if (!error) wabas = data;
     } catch {
       // O preview de consulta não tem acesso administrativo.
