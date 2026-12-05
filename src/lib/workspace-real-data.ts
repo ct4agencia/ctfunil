@@ -1,3 +1,4 @@
+import { isWorkspaceAdminEmail } from "@/lib/workspace-admin-email";
 import "server-only";
 import { profileAvatar } from "@/lib/assistant/profile-avatar";
 import { headers } from "next/headers";
@@ -18,12 +19,11 @@ import leadsDaily from "./workspace-leads-daily-data.json";
 import snapshot from "./workspace-real-data.json";
 
 async function getAuthorizedWorkspaceUser() {
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!adminEmail) return null;
+  if (!process.env.ADMIN_EMAIL?.trim()) return null;
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    return user?.email?.toLowerCase() === adminEmail ? { user, supabase } : null;
+    return user && isWorkspaceAdminEmail(user.email) ? { user, supabase } : null;
   } catch {
     return null;
   }

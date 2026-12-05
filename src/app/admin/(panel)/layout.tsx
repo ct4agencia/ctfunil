@@ -1,3 +1,4 @@
+import { isWorkspaceAdminEmail } from "@/lib/workspace-admin-email";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -25,8 +26,7 @@ export default async function PanelLayout({
 
   // FAIL-CLOSED: sem ADMIN_EMAIL ninguém entra (antes a env ausente liberava
   // qualquer usuário autenticado).
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!adminEmail || user.email?.toLowerCase() !== adminEmail) {
+  if (!isWorkspaceAdminEmail(user.email)) {
     // Logado, mas não é o email autorizado.
     await supabase.auth.signOut();
     redirect("/admin/login");

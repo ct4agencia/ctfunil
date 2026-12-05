@@ -1,3 +1,4 @@
+import { isWorkspaceAdminEmail } from "@/lib/workspace-admin-email";
 import { isReadOnlyWorkspace } from "@/lib/workspace-preview";
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
@@ -6,8 +7,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!user || (!adminEmail || user.email?.toLowerCase() !== adminEmail)) {
+  if (!user || !isWorkspaceAdminEmail(user.email)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   if (isReadOnlyWorkspace()) {

@@ -1,3 +1,4 @@
+import { isWorkspaceAdminEmail } from "@/lib/workspace-admin-email";
 import { workspaceReturnPath } from "@/lib/workspace-return";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -55,8 +56,7 @@ export async function updateSession(request: NextRequest, protectWorkspace = fal
   // Allowlist FAIL-CLOSED: só o dono (ADMIN_EMAIL) conta como logado. Sem a env
   // ninguém passa — antes (`!ADMIN_EMAIL || ...`) a ausência liberava QUALQUER
   // usuário autenticado, e o signup do Supabase está aberto.
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  const allowed = !!user && !!adminEmail && user.email?.toLowerCase() === adminEmail;
+  const allowed = isWorkspaceAdminEmail(user?.email);
 
   function redirectWithCookies(url: URL) {
     const redirect = NextResponse.redirect(url);

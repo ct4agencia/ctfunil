@@ -1,5 +1,7 @@
 "use server";
 
+import { isWorkspaceAdminEmail } from "@/lib/workspace-admin-email";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isReadOnlyWorkspace } from "@/lib/workspace-preview";
@@ -16,8 +18,7 @@ async function requireAuth() {
   if (!user) redirect("/admin/login");
   // Fail-closed como o admin-guard: o cadastro do Supabase é aberto, então
   // estar logado não basta para gravar.
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!adminEmail || user.email?.toLowerCase() !== adminEmail) redirect("/admin/login");
+  if (!isWorkspaceAdminEmail(user.email)) redirect("/admin/login");
   return supabase;
 }
 

@@ -1,11 +1,12 @@
 "use server";
 
+import { isWorkspaceAdminEmail } from "@/lib/workspace-admin-email";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function signInToWorkspace(email: string, password: string) {
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!adminEmail) return "unavailable";
+  if (!process.env.ADMIN_EMAIL?.trim()) return "unavailable";
   if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
     return "invalid_credentials";
   }
@@ -19,7 +20,7 @@ export async function signInToWorkspace(email: string, password: string) {
     return "unavailable";
   }
 
-  if (data.user?.email?.toLowerCase() !== adminEmail) {
+  if (!isWorkspaceAdminEmail(data.user?.email)) {
     await supabase.auth.signOut({ scope: "local" });
     return "restricted";
   }
@@ -35,9 +36,8 @@ export async function signOut() {
 }
 
 export async function verifyWorkspaceRecoveryCode(email: string, token: string) {
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!adminEmail) return "unavailable";
-  if (typeof email !== "string" || email.toLowerCase() !== adminEmail ||
+  if (!process.env.ADMIN_EMAIL?.trim()) return "unavailable";
+  if (typeof email !== "string" || !isWorkspaceAdminEmail(email) ||
       typeof token !== "string" || !/^\d{6}$/.test(token)) return "invalid";
 
   const supabase = await createClient();

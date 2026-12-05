@@ -1,3 +1,4 @@
+import { isWorkspaceAdminEmail } from "@/lib/workspace-admin-email";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,12 +19,11 @@ export async function requireAdmin(): Promise<{ ok: true; user: User; supabase: 
     // `adminEmail && email !== adminEmail`, que liberava QUALQUER usuário
     // autenticado quando a env sumia — e o signup do Supabase está aberto,
     // então bastava criar conta pra alcançar /api/reset-funnel-data.
-    const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-    if (!adminEmail) {
+    if (!process.env.ADMIN_EMAIL?.trim()) {
       console.error("[admin-guard] ADMIN_EMAIL nao configurada — negando acesso admin");
       return { ok: false, error: "admin nao configurado" };
     }
-    if (user.email?.toLowerCase() !== adminEmail) return { ok: false, error: "unauthorized" };
+    if (!isWorkspaceAdminEmail(user.email)) return { ok: false, error: "unauthorized" };
     return { ok: true, user, supabase };
   } catch {
     return { ok: false, error: "unauthorized" };
