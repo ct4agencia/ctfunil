@@ -489,3 +489,32 @@ button.ct-project-row:focus-visible { outline: 2px solid var(--ct-blue); outline
     padding-block: 0;
   }
 }
+
+/* Elevação das superfícies do workspace e encaixe das métricas. */
+.ct-workspace {
+  --ct-depth-light: light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .065));
+  --ct-depth-edge: light-dark(rgb(255 255 255 / .98), rgb(255 255 255 / .115));
+  --ct-depth-shadow: light-dark(rgb(43 49 42 / .13), rgb(0 0 0 / .27));
+  --ct-depth-inset: light-dark(rgb(43 49 42 / .06), rgb(0 0 0 / .19));
+}
+.ct-workspace :is(.ct-panel, .ctf-card),
+.ct-page .ct-surface {
+  background-image: linear-gradient(155deg, var(--ct-depth-light), transparent 46%);
+  box-shadow: inset 0 1px var(--ct-depth-edge), 0 3px 9px var(--ct-depth-shadow);
+}
+.ct-workspace .ctf-card-metrics {
+  background-color: var(--ct-depth-inset);
+  box-shadow: inset 0 2px 5px var(--ct-depth-inset);
+}
+@media (min-width: 768px) {
+  .ct-workspace .ct-metric {
+    background-image: linear-gradient(155deg, var(--ct-depth-light), transparent 46%);
+    box-shadow: inset 0 1px var(--ct-depth-edge), 0 3px 9px var(--ct-depth-shadow);
+  }
+}
+@media (max-width: 767px) {
+  .ct-workspace .ct-metrics {
+    background-image: linear-gradient(155deg, var(--ct-depth-light), transparent 46%);
+    box-shadow: inset 0 1px var(--ct-depth-edge), 0 3px 9px var(--ct-depth-shadow);
+  }
+}
