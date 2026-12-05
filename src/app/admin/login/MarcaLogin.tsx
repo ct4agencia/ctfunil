@@ -28,8 +28,9 @@ export function MarcaLogin() {
   const [nome, setNome] = useState<keyof typeof formas>('space');
 
   useEffect(() => {
-    const simbolo = desenho.current;
-    if (!simbolo) return;
+    const grupo = desenho.current;
+    if (!grupo) return;
+    const simbolo: SVGGElement = grupo;
     const movimento = window.matchMedia('(prefers-reduced-motion: reduce)');
     const destinos = nomes.map(nome => {
       const caminho = document.createElementNS(ns, 'path');
