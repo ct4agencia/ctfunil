@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Check, Mail } from "lucide-react";
-import { AccessOrb, ThemeButton } from "@/components/workspace/WorkspaceFrame";
+import { ThemeButton } from "@/components/workspace/WorkspaceFrame";
 import { WakeGlyph } from "@/components/workspace/WakeGlyph";
 import { workspaceReturnPath } from "@/lib/workspace-return";
 import { signInToWorkspace } from "@/app/auth/actions";
 import { AccessPasswordField } from "@/components/workspace/AccessPasswordField";
 import { StatefulButton } from "@/components/referencias/beui/motion/button/stateful";
 import { AccessLink } from "@/components/workspace/AccessLink";
+
+import { MarcaLogin } from "./MarcaLogin";
 
 const subscribeHydration = () => () => {};
 const onClient = () => true;
@@ -71,8 +73,7 @@ export default function LoginPage() {
       <div className="ct-access-wake" aria-hidden="true"><WakeGlyph cellSize={14} /></div>
       <ThemeButton />
       <form method="post" className="ct-access-form ct-login" onSubmit={handleSubmit} noValidate aria-busy={loading} aria-labelledby="login-title">
-        <AccessOrb />
-        <h1 id="login-title" aria-label="CTFunil">ct<span className="ct-login-reveal">funil</span></h1>
+        <MarcaLogin />
         <p className="ct-login-intro">Entre para acessar seus funis.</p>
 
         <label htmlFor="login-email">E-mail</label>

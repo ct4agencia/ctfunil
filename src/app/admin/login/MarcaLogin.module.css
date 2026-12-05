@@ -1,0 +1,23 @@
+.simbolo {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@property --marca-varredura {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 114%;
+}
+.revelando {
+  display:inline-block;
+  color:transparent;
+  background:linear-gradient(90deg,var(--ct-ink),var(--ct-ink) calc(var(--marca-varredura) - 14%),var(--ct-dim) calc(var(--marca-varredura) - 14%),var(--ct-blue) var(--marca-varredura),var(--ct-ink) calc(var(--marca-varredura) + 14%),transparent calc(var(--marca-varredura) + 14%)) text;
+  animation: marca-varredura 1.1s cubic-bezier(.77,0,.175,1), marca-entrada .36s cubic-bezier(.16,1,.3,1);
+}
+@keyframes marca-varredura { from { --marca-varredura:-14%; } to { --marca-varredura:114%; } }
+@keyframes marca-entrada { from { opacity:.56;filter:blur(6px);transform:translateY(5px); } }
+@media(prefers-reduced-motion:reduce) { .revelando { animation:none;color:var(--ct-ink); } }
