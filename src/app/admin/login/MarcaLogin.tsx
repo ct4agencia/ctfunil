@@ -97,7 +97,7 @@ export function MarcaLogin() {
         simbolo.replaceChildren(foguete);
       } else if (!document.hidden) {
         simbolo.replaceChildren(...tracos);
-        desenharMarca(performance.now());
+        quadroMarca = requestAnimationFrame(desenharMarca);
       }
     }
     movimento.addEventListener('change', sincronizarMarca);
