@@ -15,9 +15,15 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "CTFUNNEL",
+  title: "CTFUNIL",
+  applicationName: "CTFUNIL",
+  manifest: "/icons/ctfunil.webmanifest",
+  appleWebApp: { capable: true, title: "CTFUNIL" },
   description: "Construtor de funis de quiz gamificado",
-  icons: { icon: { url: "/icons/ctfunil-orb.png", sizes: "64x64", type: "image/png" }, apple: "/icons/ctfunil-orb.png" },
+  icons: {
+    icon: { url: "/icons/ctfunil-32.png", sizes: "32x32", type: "image/png" },
+    apple: { url: "/icons/ctfunil-180.png", sizes: "180x180", type: "image/png" },
+  },
 };
 
 export default function RootLayout({
