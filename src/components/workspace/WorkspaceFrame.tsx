@@ -7,13 +7,14 @@ import WorkspaceNoticeHistory from "./WorkspaceNoticeHistory";
 import { sectionLinks, settingsSection } from "./section-links";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import { Activity, ChevronDown, ChevronRight, FolderKanban, GitBranch, Menu, Monitor, Moon, Settings, Sparkles, Sun, X } from "lucide-react";
+import { Activity, ChevronDown, ChevronRight, FolderKanban, GitBranch, Menu, Monitor, Moon, Plug, Settings, Sparkles, Sun, X } from "lucide-react";
 import { ThinkingOrb, type OrbSize, type OrbState } from "thinking-orbs";
 
 const destinations = [
   { href: "/ctfunil", label: "Projetos", icon: FolderKanban },
   { href: "/dashboard", label: "Meus funis", icon: GitBranch },
   { href: "/analytics", label: "Analytics", icon: Activity },
+  { href: "/ctfunil/integracoes", label: "Integrações", icon: Plug },
 ];
 
 function subscribeAppearance(notify: () => void) {

@@ -9,6 +9,7 @@ const destinations = [
   { label: "Meus funis", href: "/dashboard", group: "Painel", terms: "dashboard biblioteca funis" },
   { label: "Projetos", href: "/ctfunil", group: "Painel", terms: "páginas quizzes" },
   { label: "Analytics", href: "/analytics", group: "Painel", terms: "métricas relatórios leads" },
+  { label: "Integrações", href: "/ctfunil/integracoes", group: "Painel", terms: "webhooks datacrazy vturb mcp central conexões" },
   { label: "Configurações", href: "/ctfunil/configuracoes", group: "Painel", terms: "geral preferências configurações" },
   { label: "Configurações do assistente", href: "/ctfunil/configuracoes?tab=assistente", group: "Assistente", terms: "api gemini chave modelo" },
   { label: "Configurações de importação", href: "/ctfunil/configuracoes?tab=importacao", group: "Editor", terms: "zip html design" },
