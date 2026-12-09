@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Cable, Database, Play, Webhook, type LucideIcon } from "lucide-react";
+import { ArrowRight, Cable, Play, Webhook, type LucideIcon } from "lucide-react";
 
 type Connection = {
   name: string;
@@ -11,25 +11,18 @@ type Connection = {
 
 const connections: Connection[] = [
   {
-    name: "Webhooks",
-    description: "Configure o envio de eventos nas configurações de cada funil.",
+    name: "DataCrazy e Webhooks",
+    description: "Consulte os webhooks por funil, o gatilho e os dados enviados.",
     status: "Por funil",
     icon: Webhook,
-    action: { label: "Abrir meus funis", href: "/dashboard?tab=quizzes" },
-  },
-  {
-    name: "DataCrazy",
-    description: "Use os webhooks do funil para configurar a entrega de leads e eventos da VSL.",
-    status: "Via webhook",
-    icon: Database,
-    action: { label: "Abrir meus funis", href: "/dashboard?tab=quizzes" },
+    action: { label: "Configurações", href: "/ctfunil/integracoes/webhooks" },
   },
   {
     name: "VTurb",
-    description: "Abra o painel de VSLs para gerenciar as páginas de vídeo.",
+    description: "Consulte a conexão da API e os players configurados nas suas VSLs.",
     status: "Por VSL",
     icon: Play,
-    action: { label: "Abrir painel de VSLs", href: "/admin" },
+    action: { label: "Configurações", href: "/ctfunil/integracoes/vturb" },
   },
 ];
 
