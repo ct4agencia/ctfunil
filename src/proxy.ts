@@ -7,7 +7,7 @@ import { updateSession } from "@/lib/supabase/proxy";
  * Refresca a sessão Supabase e protege as rotas /admin.
  */
 /** Rotas de escrita do próprio painel (todas exigem o login do dono). */
-const OFFICIAL_WRITE_APIS = new Set(["/api/assistant", "/api/upload", "/api/reset-funnel-data", "/api/mcp"]);
+const OFFICIAL_WRITE_APIS = new Set(["/api/assistant", "/api/upload", "/api/reset-funnel-data", "/api/mcp", "/api/mcp/oauth/register", "/api/mcp/oauth/token", "/api/mcp/oauth/revoke"]);
 /**
  * Repasses dos funis que o painel aceita mesmo sem registrar eventos: não
  * gravam no banco, só encaminham ao webhook cadastrado no funil (27/11/2026,
@@ -61,6 +61,11 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/ctfunil/") || pathname.startsWith("/lab/") || pathname.startsWith("/importar/")
   ));
   const response = await updateSession(request, protectWorkspace);
+  if (pathname === "/ctfunil/mcp/autorizar") {
+    response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   if (previewHost) {
     const location = response.headers.get("location");
     if (location) {

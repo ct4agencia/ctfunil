@@ -15,6 +15,7 @@ export type Credential = {
   expires_at: string;
   last_used_at: string | null;
   revoked_at: string | null;
+  oauth_refresh_expires_at: string | null;
 };
 
 export async function listMcpTokens(): Promise<Credential[] | null> {
@@ -22,7 +23,7 @@ export async function listMcpTokens(): Promise<Credential[] | null> {
   if (!auth.ok || isReadOnlyWorkspace()) return null;
   try {
     const { data, error } = await createAdminClient().from("ctfunil_mcp_tokens")
-      .select("id,name,scopes,created_at,expires_at,last_used_at,revoked_at")
+      .select("id,name,scopes,created_at,expires_at,last_used_at,revoked_at,oauth_refresh_expires_at")
       .eq("owner_id", auth.user.id).order("created_at", { ascending: false });
     return error ? null : data;
   } catch {

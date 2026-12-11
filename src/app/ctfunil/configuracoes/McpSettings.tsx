@@ -8,6 +8,8 @@ import { issueMcpToken, listMcpTokens, revokeMcpToken, type Credential } from ".
 const field = "w-full rounded-lg border border-ct-line bg-ct-raised px-3 py-2";
 const secondary = "inline-flex min-h-10 items-center gap-2 rounded-lg border border-ct-line bg-ct-raised px-3 text-sm";
 const snippet = {
+  ChatGPT: MCP_URL,
+  "Claude.ai": MCP_URL,
   MCP: `URL: ${MCP_URL}\nAuthorization: Bearer <seu-token>`,
   "Claude Code": `claude mcp add --transport http ctfunil ${MCP_URL} --header "Authorization: Bearer ${"${CTFUNIL_MCP_TOKEN}"}"`,
   Codex: `[mcp_servers.ctfunil]\nurl = "${MCP_URL}"\nbearer_token_env_var = "CTFUNIL_MCP_TOKEN"`,
@@ -43,7 +45,7 @@ export default function McpSettings({ initial }: { initial: Credential[] | null 
   return <div className="max-w-[1100px] space-y-4">
     <section className="ct-panel px-6 py-5">
       <h2 className="flex items-center gap-2 text-base font-semibold"><Cable size={18} aria-hidden="true" /> Conexão MCP</h2>
-      <p className="mt-2 text-sm text-ct-dim">Conecte o Codex ou o Claude Code ao CTFunil com uma credencial própria.</p>
+      <p className="mt-2 text-sm text-ct-dim">Conecte ChatGPT por OAuth, ou use um token com Codex, Claude.ai e Claude Code.</p>
       <div className="mt-4 flex flex-wrap gap-2">{(Object.keys(snippet) as Client[]).map(item =>
         <button className={secondary} key={item} onClick={() => open(item)}>{item === "MCP" ? "Configurar MCP" : item}</button>
       )}</div>
@@ -96,7 +98,7 @@ export default function McpSettings({ initial }: { initial: Credential[] | null 
             <th className="p-2 font-medium">{row.name}</th>
             <td className="p-2">{row.scopes.map(scope => scopeLabels[scope]).join(", ")}</td>
             <td className="p-2">{row.last_used_at ? date(row.last_used_at) : "Nunca"}</td>
-            <td className="p-2">{date(row.expires_at)}</td>
+            <td className="p-2">{date(row.oauth_refresh_expires_at ?? row.expires_at)}</td>
             <td className="p-2">{row.revoked_at ? "Revogado" : <button className={secondary} disabled={pending} onClick={() => {
               if (!window.confirm(`Revogar o acesso de "${row.name}"?`)) return;
               run(async () => {
@@ -130,11 +132,20 @@ export default function McpSettings({ initial }: { initial: Credential[] | null 
           <div className="flex flex-wrap gap-2">{(Object.keys(snippet) as Client[]).map(item => <button
             key={item} aria-pressed={client === item} className={`${secondary} aria-pressed:bg-ct-selected`}
             onClick={() => { setClient(item); setCopied(false); }}>{item}</button>)}</div>
-          <p className="text-sm text-ct-dim">{client === "MCP" ? "Use transporte HTTP e o cabeçalho de autorização."
+          {client === "ChatGPT" ? <ol className="list-decimal space-y-2 pl-5 text-sm text-ct-dim">
+            <li>No ChatGPT, abra Plugins e escolha Adicionar servidor MCP personalizado.</li>
+            <li>Digite CTFunil como nome, cole a URL abaixo e selecione OAuth. Se houver opção de registro do cliente, selecione registro dinâmico.</li>
+            <li>Crie o plugin, entre no CTFunil e autorize as permissões desejadas.</li>
+            <li>Abra uma conversa com o plugin e peça para listar seus funis.</li>
+          </ol> : client === "Claude.ai" ? <ol className="list-decimal space-y-2 pl-5 text-sm text-ct-dim">
+            <li>Abra Configurações → Conectores → Adicionar conector personalizado.</li>
+            <li>Cole a URL abaixo, selecione Chave de API e cole um token do CTFunil.</li>
+            <li>Adicione o conector e peça para listar seus funis.</li>
+          </ol> : <p className="text-sm text-ct-dim">{client === "MCP" ? "Use transporte HTTP e o cabeçalho de autorização."
             : client === "Codex" ? "Defina CTFUNIL_MCP_TOKEN no ambiente em que o Codex roda, adicione o trecho ao config.toml e reinicie o Codex."
-            : "Defina CTFUNIL_MCP_TOKEN no terminal, rode o comando e confira em /mcp no Claude Code."}</p>
+            : "Defina CTFUNIL_MCP_TOKEN no terminal, rode o comando e confira em /mcp no Claude Code."}</p>}
           <pre className="overflow-auto rounded-lg border border-ct-line bg-ct-raised p-3 text-xs">{snippet[client]}</pre>
-          <button className="ct-action-link" onClick={() => copy(snippet[client])}><Copy size={16} />{copied ? "Copiado" : "Copiar configuração"}</button>
+          <button className="ct-action-link" onClick={() => copy(snippet[client])}><Copy size={16} />{copied ? "Copiado" : client === "ChatGPT" || client === "Claude.ai" ? "Copiar URL" : "Copiar configuração"}</button>
         </div>
       </div>
     </dialog>

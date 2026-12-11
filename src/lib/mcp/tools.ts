@@ -42,7 +42,7 @@ function refresh(slug: string) {
 const escape = (value: string) => value.replace(/[&<>"']/g, character =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 
-export function createMcpServer(credential: { id: string; scopes: Scope[] }) {
+export function createMcpServer(credential: { id: string; scopes: Scope[]; oauth: boolean }) {
   const server = new McpServer({ name: "CTFunil", version: "1.0.0" });
   const db = createAdminClient();
 
@@ -53,6 +53,7 @@ export function createMcpServer(credential: { id: string; scopes: Scope[] }) {
     const schema = z.object(shape).strict();
     server.registerTool<never, typeof schema>(name, {
       description, inputSchema: schema,
+      ...(credential.oauth ? { _meta: { securitySchemes: [{ type: "oauth2", scopes: [scope] }] } } : {}),
       annotations: { readOnlyHint: scope === "leitura", destructiveHint: scope !== "leitura", openWorldHint: false },
     }, async input => {
       const args = schema.parse(input);

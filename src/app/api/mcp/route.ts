@@ -1,5 +1,5 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { isOfficialWorkspaceHost } from "@/lib/workspace-preview";
+import { mcpResource, oauthChallenge, oauthOrigin } from "@/lib/mcp/oauth";
 import { authenticateMcp } from "@/lib/mcp/auth";
 import { createMcpServer } from "@/lib/mcp/tools";
 
@@ -9,12 +9,12 @@ export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request) {
-  if (!isOfficialWorkspaceHost(request.headers.get("host"))) return new Response(null, { status: 404, headers });
+  const origin = oauthOrigin(request.headers.get("host"));
+  if (!origin) return new Response(null, { status: 404, headers });
   if (request.headers.has("origin")) return new Response(null, { status: 403, headers });
   try {
-    const credential = await authenticateMcp(request.headers.get("authorization"));
-    if (!credential) return Response.json({ error: "Credencial MCP ausente, inválida ou expirada." },
-      { status: 401, headers: { ...headers, "WWW-Authenticate": 'Bearer realm="CTFunil"' } });
+    const credential = await authenticateMcp(request.headers.get("authorization"), mcpResource(origin));
+    if (!credential) return unauthorized(origin);
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
     const server = createMcpServer(credential);
     await server.connect(transport);
@@ -30,5 +30,15 @@ export async function POST(request: Request) {
   }
 }
 
-export function GET() { return new Response(null, { status: 405, headers: { ...headers, Allow: "POST" } }); }
-export function DELETE() { return GET(); }
+function unauthorized(origin: string) {
+  return Response.json({ error: "Credencial MCP ausente, inválida ou expirada." },
+    { status: 401, headers: { ...headers, "WWW-Authenticate": oauthChallenge(origin) } });
+}
+
+export function GET(request: Request) {
+  const origin = oauthOrigin(request.headers.get("host"));
+  if (!origin) return new Response(null, { status: 404, headers });
+  if (!request.headers.has("authorization")) return unauthorized(origin);
+  return new Response(null, { status: 405, headers: { ...headers, Allow: "POST" } });
+}
+export function DELETE(request: Request) { return GET(request); }

@@ -77,7 +77,7 @@ export function IntegrationsOverview() {
         <ul className="ct-panel">
           <IntegrationRow connection={{
             name: "MCP",
-            description: "Conecte Claude Code e Codex e gerencie credenciais do CTFunil.",
+            description: "Conecte ChatGPT, Claude e Codex e gerencie as permissões de acesso.",
             status: "Via HTTP",
             action: { label: "Gerenciar MCP", href: "/ctfunil/configuracoes?tab=mcp" },
             icon: Cable,
