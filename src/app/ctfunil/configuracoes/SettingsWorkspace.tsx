@@ -13,6 +13,9 @@ import { ASSISTANT_SETTINGS_PATH, geminiKeyPattern, geminiModelPattern, readWork
 
 import WabaSettings, { type WabaRow } from "./WabaSettings";
 
+import McpSettings from "./McpSettings";
+import type { Credential } from "./mcp-actions";
+
 const tabs = settingsSection.tabs;
 const configurationLinks = [
   { href: ASSISTANT_SETTINGS_PATH, icon: Sparkles, title: "Configuração de API (IA)", description: "Chave, modelos e teste de conexão do Gemini." },
@@ -292,7 +295,7 @@ function SettingsContent({ section }: { section: Section }) {
   </>;
 }
 
-export default function SettingsWorkspace({ section, accountEmail, wabas }: { section: Section; accountEmail?: string; wabas: WabaRow[] | null }) {
+export default function SettingsWorkspace({ section, accountEmail, wabas, mcpTokens }: { section: Section; accountEmail?: string; wabas: WabaRow[] | null; mcpTokens: Credential[] | null }) {
   const reduceMotion = useReducedMotion();
 
   return <WorkspaceFrame title="Configurações" activeTab={section} accountEmail={accountEmail}>
@@ -309,6 +312,6 @@ export default function SettingsWorkspace({ section, accountEmail, wabas }: { se
         </Link>)}
       </nav>
     </LayoutGroup>
-    {section === "wabas" ? <WabaSettings rows={wabas} /> : <SettingsContent key={section} section={section} />}
+    {section === "mcp" ? <McpSettings initial={mcpTokens} /> : section === "wabas" ? <WabaSettings rows={wabas} /> : <SettingsContent key={section} section={section} />}
   </WorkspaceFrame>;
 }

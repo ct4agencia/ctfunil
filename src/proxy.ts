@@ -7,7 +7,7 @@ import { updateSession } from "@/lib/supabase/proxy";
  * Refresca a sessão Supabase e protege as rotas /admin.
  */
 /** Rotas de escrita do próprio painel (todas exigem o login do dono). */
-const OFFICIAL_WRITE_APIS = new Set(["/api/assistant", "/api/upload", "/api/reset-funnel-data"]);
+const OFFICIAL_WRITE_APIS = new Set(["/api/assistant", "/api/upload", "/api/reset-funnel-data", "/api/mcp"]);
 /**
  * Repasses dos funis que o painel aceita mesmo sem registrar eventos: não
  * gravam no banco, só encaminham ao webhook cadastrado no funil (27/11/2026,
