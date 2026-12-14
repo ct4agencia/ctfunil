@@ -224,6 +224,14 @@ export interface RouletteStep extends BaseStep {
   retryIndex?: number;
   /** Texto do botão que libera o segundo giro. */
   retryCta?: string;
+  /** Título do popup que aparece quando o 1º giro cai na fatia de tentativa. */
+  retryTitle?: string;
+  /** Texto do popup de tentativa. */
+  retryBody?: string;
+  /** Fundo do botão do popup de tentativa (cor ou gradiente). Ausente = laranja/amarelo. */
+  retryBtnBg?: string;
+  /** Cor do texto do botão do popup de tentativa. Ausente = marrom escuro. */
+  retryBtnText?: string;
   /**
    * Link do botão do resultado (no popup ou na própria lâmina). Só HTTPS: o
    * funil usa `linkSeguro` (link-seguro.ts) e ignora qualquer outro. Sem link,
