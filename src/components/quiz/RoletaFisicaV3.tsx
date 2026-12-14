@@ -92,6 +92,19 @@ export interface RoletaFisicaV3Props {
 const CORES = ["#7e0f1d", "#f6ead8", "#bf1e63", "#f5a623", "#8e1030", "#ff7fae"];
 const CREME = "#f6ead8";
 
+/* Fontes de emoji COLORIDO antes do fallback genérico. Sem elas, o canvas caía
+   numa fonte de emoji monocromática em alguns aparelhos e pintava o 🔥 com a
+   cor do texto — o fogo saía preto, em vez do colorido do WhatsApp. */
+const FONTE_ROTULO = `Poppins, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial, sans-serif`;
+
+/** Rótulo da fatia com o emoji dela — uma vez só. O emoji da fatia também é o
+ *  do popup, e quem já o escreveu no nome via dois (🔥 GUIA … 🔥). O U+FE0F
+ *  pede a apresentação colorida, que alguns sistemas só usam com ele. */
+export function rotuloComEmoji(label: string, emoji?: string): string {
+  const base = emoji && !label.includes(emoji) ? `${emoji} ${label}` : label;
+  return base.trim().replace(/(\p{Extended_Pictographic})(?!️)/gu, "$1️");
+}
+
 export default function RoletaFisicaV3({
   segments, vencedor, girando, onFim, som = true, somDeVitoria = true, duracaoMs, centerImage, labelSize,
   anguloInicial = 0,
@@ -276,7 +289,7 @@ export default function RoletaFisicaV3({
 
     /* textos das demais fatias — maior corpo que cabe (roleta-texto.ts) */
     const cabeAqui = cabeRadial({ fatias: N, raioMin: R * 0.3, raioMax: R * 0.8 });
-    const medir: Medidor = (texto, fs) => { ctx.font = `800 ${fs}px Poppins, Arial, sans-serif`; return ctx.measureText(texto).width; };
+    const medir: Medidor = (texto, fs) => { ctx.font = `800 ${fs}px ${FONTE_ROTULO}`; return ctx.measureText(texto).width; };
     for (let i = 0; i < N; i++) {
       if (arteDe(i)) continue; // a arte já ocupa esta fatia
       const mid = offset + i * slice + slice / 2;
@@ -291,7 +304,7 @@ export default function RoletaFisicaV3({
 
       /* o arquivo trazia `lines` escrito à mão; aqui a quebra sai do rótulo do
          bloco, para o construtor continuar mandando no texto */
-      const bruto = `${segments[i].emoji ? `${segments[i].emoji} ` : ""}${segments[i].label}`.trim();
+      const bruto = rotuloComEmoji(segments[i].label, segments[i].emoji);
 
       /* O TETO sai do painel: da fatia quando ela tem o seu, senão da lâmina,
          senão o automático — o mesmo dos outros motores. O texto cresce até o
@@ -317,7 +330,7 @@ export default function RoletaFisicaV3({
       ctx.textAlign = "center";
 
       medidas.forEach((m, li) => {
-        ctx.font = `800 ${m.fs}px Poppins, Arial, sans-serif`;
+        ctx.font = `800 ${m.fs}px ${FONTE_ROTULO}`;
         ctx.fillText(m.ln, 0, (li - (medidas.length - 1) / 2) * lh2);
       });
       ctx.restore();

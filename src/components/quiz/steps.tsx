@@ -158,6 +158,18 @@ function contrastText(hex?: string): string {
 }
 
 // ── Roleta ────────────────────────────────────────────────────────
+/** Emoji dentro do rótulo SVG com fonte de emoji COLORIDO e U+FE0F: herdando a
+ *  fonte do texto, alguns aparelhos usavam um emoji monocromático pintado com o
+ *  `fill` da fatia — o 🔥 saía preto em vez do colorido do WhatsApp. */
+const FONTE_EMOJI = `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+function comEmojiColorido(texto: string): React.ReactNode {
+  const partes = texto.split(/(\p{Extended_Pictographic}️?)/u);
+  if (partes.length === 1) return texto;
+  return partes.map((p, k) => /\p{Extended_Pictographic}/u.test(p)
+    ? <tspan key={k} style={{ fontFamily: FONTE_EMOJI }}>{p.endsWith("️") ? p : `${p}️`}</tspan>
+    : p);
+}
+
 export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepCtx }) {
   const [spinning, setSpinning] = useState(false);
   const [done, setDone] = useState(false);
@@ -483,7 +495,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
                     <text key={`t${i}`} x={tx} y={ty} textAnchor="middle" dominantBaseline="middle"
                       transform={`rotate(${i * seg} ${tx} ${ty})`}
                       fontSize={fs} fontWeight={800} fill={fill}>
-                      {ls.length === 1 ? ls[0] : ls.map((l, j) => <tspan key={j} x={tx} dy={j === 0 ? dy0 : `${ENTRELINHA}em`}>{l}</tspan>)}
+                      {ls.length === 1 ? comEmojiColorido(ls[0]) : ls.map((l, j) => <tspan key={j} x={tx} dy={j === 0 ? dy0 : `${ENTRELINHA}em`}>{comEmojiColorido(l)}</tspan>)}
                     </text>
                   );
                 })}
