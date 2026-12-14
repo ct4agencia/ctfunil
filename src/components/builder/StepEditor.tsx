@@ -716,6 +716,8 @@ export default function StepEditor({ step, onChange, ultimaEtapa }: { step: Step
                     <span className={`text-[9px] font-bold uppercase leading-none ${s.winningIndex === i ? "text-emerald-700" : "text-neutral-400"}`}>prêmio</span>
                   </label>
                   <ColorField value={seg.color} onChange={(v) => patchSeg(i, { color: v })} className="h-8 w-9" label="Cor da fatia" />
+                  {/* cor do TEXTO desta fatia; vazio = a de sempre do motor */}
+                  <ColorField value={seg.labelCor || "#ffffff"} onChange={(v) => patchSeg(i, { labelCor: v })} className="h-8 w-9" label="Cor do texto da fatia" />
                   <input className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm" value={seg.label} onChange={(e) => patchSeg(i, { label: e.target.value })} />
                   {/* Emoji do POPUP deste prêmio. Já existia no dado (era como o
                       🎁 chegou lá), mas não tinha campo — para trocá-lo era

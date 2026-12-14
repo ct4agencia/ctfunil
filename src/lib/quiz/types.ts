@@ -123,6 +123,12 @@ export interface RouletteSegment {
    * curtos: um tamanho único obriga a encolher todos por causa de um.
    */
   labelSize?: number;
+  /**
+   * Cor do texto DESTA fatia. Sem valor, cada motor decide como sempre (v3:
+   * branco, ou vinho na fatia creme; clássico: contraste automático). Existe
+   * para fatia clara no v3, onde o branco sumia — ex.: cinza com texto preto.
+   */
+  labelCor?: string;
   /** copy do popup SÓ deste prêmio; sem valor, cai no winTitle/winBody da lâmina.
    *  Espelha a raspadinha (`premio.popupTitle || step.winTitle`) e só faz
    *  diferença no modo "random" — no "always" existe um vencedor só. */

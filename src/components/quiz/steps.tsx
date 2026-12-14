@@ -488,7 +488,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
                   // maior corpo que cabe na fatia, com o tamanho da fatia (ou
                   // da lâmina) como teto — regra única em roleta-texto.ts
                   const { linhas: ls, fontSize: fs } = encaixes[i] ?? { linhas: [s.label], fontSize: 11 };
-                  const fill = contrastText(s.color);
+                  const fill = s.labelCor || contrastText(s.color);
                   // pilha de N linhas centralizada: sobe metade da altura total
                   const dy0 = ls.length === 1 ? "0" : `${-((ls.length - 1) * ENTRELINHA / 2)}em`;
                   return (

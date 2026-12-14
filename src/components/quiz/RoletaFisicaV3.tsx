@@ -47,6 +47,8 @@ export interface SegmentoV3 {
   imagemRotacao?: number;
   /** corpo do texto DESTA fatia; vence o da lâmina */
   labelSize?: number;
+  /** cor do texto DESTA fatia; sem valor, branco (vinho na fatia creme) */
+  labelCor?: string;
   /** giro do TEXTO desta fatia, em graus — o mesmo controle que a arte tem */
   labelRotacao?: number;
 }
@@ -299,7 +301,9 @@ export default function RoletaFisicaV3({
       ctx.translate(C, C);
       ctx.rotate(mid);
       ctx.textBaseline = "middle";
-      if (isCream) { ctx.fillStyle = "#7c1f4e"; ctx.shadowBlur = 0; }
+      // cor própria da fatia vence; sem sombra, que suja texto escuro em fundo claro
+      if (segments[i].labelCor) { ctx.fillStyle = segments[i].labelCor!; ctx.shadowBlur = 0; }
+      else if (isCream) { ctx.fillStyle = "#7c1f4e"; ctx.shadowBlur = 0; }
       else { ctx.fillStyle = "#ffffff"; ctx.shadowColor = "rgba(0,0,0,0.40)"; ctx.shadowBlur = 3; }
 
       /* o arquivo trazia `lines` escrito à mão; aqui a quebra sai do rótulo do
