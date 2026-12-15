@@ -13,7 +13,7 @@ import { submitLead, submitFunnelLead, fireMetaEvent } from "@/lib/tracking";
 import { attachVslWatch } from "@/lib/quiz/vsl-watch";
 import { trackAnswer } from "@/lib/quiz/track";
 import { interpEstado } from "@/lib/quiz/estado";
-import { playSpinTicks, playWin, playUrl, useAudioPronto } from "@/lib/quiz/sound";
+import { playSpinTicks, playWin, playTryAgain, playUrl, useAudioPronto } from "@/lib/quiz/sound";
 import { fireRouletteConfetti, RouletteCelebration } from "./RouletteCelebration";
 import { ENTRELINHA, useEncaixesSvg } from "@/lib/quiz/roleta-texto";
 import { rouletteAutoRedirectSeconds } from "@/lib/quiz/roleta-redirect";
@@ -249,16 +249,19 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
   const destino = linkSeguro(step.winCtaUrl, step.winCtaMensagem);
   const textoPrevia = destino ? `Prévia: aqui a pessoa iria para ${destino}` : "Prévia: aqui a pessoa iria para a próxima etapa.";
   const [avisoPrevia, setAvisoPrevia] = useState("");
-  // Resgate já feito neste aparelho: quem clicou no botão do prêmio (que abre o
-  // WhatsApp com a mensagem pronta) não vê o popup de novo ao voltar à página —
-  // sem isso a lead clicava outra vez e mandava a mensagem de novo.
-  const chaveResgate = `cdb-rl-resgate-${step.id}`;
+  // Resgate confirmado pelo CRM: a lead que JÁ mandou a mensagem no WhatsApp não
+  // vê o popup de novo. Quem decide é o campo que o fluxo da oferta grava
+  // (`resgateCampo`), consultado pelo id do lead do link (`?lid=`). O clique no
+  // botão não serve: ele só abre o WhatsApp, e a lead pode voltar sem enviar.
   const [resgatado, setResgatado] = useState(false);
+  // enquanto a consulta não volta, popup e giro esperam (evita o popup piscar)
+  // (já nasce `true` quando vai consultar; não muda nada visível no SSR, porque
+  // popup e aviso só aparecem com `done`)
+  const [checando, setChecando] = useState(() =>
+    !!step.resgateCampo && !ctx.preview && typeof window !== "undefined"
+    && !!new URLSearchParams(window.location.search).get("lid"));
   const navegar = () => {
     if (destino) {
-      if (step.lockReplay && !ctx.preview) {
-        try { localStorage.setItem(chaveResgate, String(Date.now())); } catch { /* noop */ }
-      }
       // saída do funil (checkout, WhatsApp): avisa a Meta, como o bloco botão
       fireMetaEvent("InitiateCheckout");
       window.location.assign(comRastreio(destino));
@@ -307,14 +310,19 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
       setSpinning(false);
       setDone(false);
       // pausa curta: o lead VÊ o ponteiro em "tente novamente" antes do popup
-      spinTimer.current = setTimeout(() => setRetryPopup(true), 450);
+      spinTimer.current = setTimeout(() => {
+        setRetryPopup(true);
+        // som de "quase!" + "nova chance", junto com o popup (só com o som ligado)
+        if (step.sound?.enabled) playTryAgain();
+      }, 450);
       return;
     }
     celebrar(resultado);
   };
 
   const spin = () => {
-    if (spinning || done) return;
+    // `checando`: ainda perguntando ao CRM se a lead já resgatou (menos de 1 s)
+    if (spinning || done || checando) return;
     setRetryPopup(false);
     setSpinning(true);
 
@@ -396,19 +404,40 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
       if (!raw) return;
       const { w, ts } = JSON.parse(raw);
       if (typeof w === "number" && Date.now() - Number(ts) < 24 * 3600 * 1000) {
-        // já clicou no botão do prêmio nas últimas 24 h? então não reabre o
-        // popup nem a contagem de redirecionamento: mostra o aviso de resgatado
-        const resg = Number(localStorage.getItem(chaveResgate) || 0);
-        const jaResgatou = resg > 0 && Date.now() - resg < 24 * 3600 * 1000;
         setTimeout(() => {
           setInstant(true);
           setRotation(360 * 6 - w * seg);
           setDone(true);
-          if (jaResgatou) setResgatado(true);
-          else startRedirect();
+          startRedirect();
         }, 0);
       }
     } catch { /* noop */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Resgate no CRM: com `?lid=` no link e `resgateCampo` na lâmina, pergunta se
+  // a lead já mandou a mensagem. Sim → roda parada no prêmio + aviso, sem popup
+  // e sem giro, em qualquer aparelho. Não, ou qualquer falha → segue normal.
+  useEffect(() => {
+    if (!step.resgateCampo || ctx.preview || typeof window === "undefined") return;
+    const lid = new URLSearchParams(window.location.search).get("lid") || "";
+    if (!lid) return;
+    let vivo = true;
+    const q =new URLSearchParams({ lid, campo: step.resgateCampo, dias: String(step.resgateDias ?? 7) });
+    fetch(`/api/roleta-resgate?${q}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { resgatado: false }))
+      .then((j: { resgatado?: boolean }) => {
+        if (!vivo || !j?.resgatado) return;
+        setInstant(true);
+        setRotation(360 * 6 - step.winningIndex * seg);
+        setVencedor(step.winningIndex);
+        setDone(true);
+        setResgatado(true);
+        setRedirectIn(null);
+      })
+      .catch(() => { /* sem resposta: segue normal */ })
+      .finally(() => { if (vivo) setChecando(false); });
+    return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -633,6 +662,8 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
                 style={{
                   background: step.retryBtnBg || "linear-gradient(180deg,#ffd23f 0%,#ff9f1c 55%,#f57c00 100%)",
                   color: step.retryBtnText || "#2a1600",
+                  // o `tracking-tight` em caixa alta colava "GIRE NOVAMENTE"
+                  wordSpacing: "0.12em",
                 }}
                 animate={reduzMovimento ? {} : {
                   scale: [1, 1.07, 1],
@@ -666,7 +697,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
           O fundo escuro fecha o resto da tela para o prêmio ser a única coisa
           legível no momento em que o visitante decide continuar. */}
       <AnimatePresence>
-        {popupOn && done && !resgatado ? (
+        {popupOn && done && !resgatado && !checando ? (
           <motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-6 backdrop-blur-sm"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

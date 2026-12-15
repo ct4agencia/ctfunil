@@ -239,6 +239,15 @@ export interface RouletteStep extends BaseStep {
   /** Cor do texto do botão do popup de tentativa. Ausente = marrom escuro. */
   retryBtnText?: string;
   /**
+   * Campo adicional da DataCrazy que o fluxo grava quando a lead RESGATA o
+   * prêmio (manda a mensagem no WhatsApp), ex. UPSELL_OFERTA_ENVIADA_EM. Com ele
+   * e um `?lid=` no link, a roleta pergunta ao CRM antes de abrir o popup: quem
+   * já resgatou vê "Seu presente já foi resgatado". Ausente = não consulta.
+   */
+  resgateCampo?: string;
+  /** Quantos dias o resgate gravado vale (padrão 7, o mesmo da trava do fluxo). */
+  resgateDias?: number;
+  /**
    * Link do botão do resultado (no popup ou na própria lâmina). Só HTTPS: o
    * funil usa `linkSeguro` (link-seguro.ts) e ignora qualquer outro. Sem link,
    * o botão avança para a próxima etapa.

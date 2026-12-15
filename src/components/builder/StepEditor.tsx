@@ -425,6 +425,18 @@ export default function StepEditor({ step, onChange, ultimaEtapa }: { step: Step
             </Field>
           ) : null}
 
+          {/* RESGATE PELO CRM — com o campo preenchido e `?lid={id|leadId}` no link
+              do fluxo, quem já mandou a mensagem do prêmio não vê o popup de novo. */}
+          <Grid>
+            <Field label="Campo do CRM que marca o resgate">
+              <Text value={s.resgateCampo} onChange={(v) => p({ resgateCampo: v.trim() || undefined } as Partial<Step>)} placeholder="ex.: UPSELL_OFERTA_ENVIADA_EM" />
+              <p className="mt-1 text-[11px] text-neutral-500">Precisa do <code>?lid=&#123;id|leadId&#125;</code> no link enviado pela DataCrazy. Vazio = não consulta.</p>
+            </Field>
+            <Field label="Resgate vale por (dias)">
+              <Num value={s.resgateDias ?? 7} onChange={(v) => p({ resgateDias: Math.min(60, Math.max(1, v)) } as Partial<Step>)} />
+            </Field>
+          </Grid>
+
           {/* POPUP "TENTE NOVAMENTE" — abre quando o 1º giro para na fatia acima;
               o botão dele já dispara o 2º giro. */}
           {s.mode === "retry" ? (
