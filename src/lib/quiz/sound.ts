@@ -73,6 +73,47 @@ export function playWin(at = 0): void {
   });
 }
 
+/**
+ * "Tente novamente": o "uô-uô" de quase-vitória (duas notas descendo, timbre de
+ * metal abafado) e, logo depois, um brilho subindo — a nova chance. O fim para
+ * cima é de propósito: o som tem que puxar o 2º clique, não soar como derrota.
+ */
+export function playTryAgain(at = 0): void {
+  const c = ac();
+  if (!c) return;
+  const base = c.currentTime + at;
+  // uô-uô: duas notas com glissando para baixo, filtradas para não ferir
+  [[392, 349.23, 0], [329.63, 261.63, 0.26]].forEach(([de, para, atraso]) => {
+    const t = base + atraso;
+    const o = c.createOscillator();
+    const f = c.createBiquadFilter();
+    const g = c.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(de, t);
+    o.frequency.exponentialRampToValueAtTime(para, t + 0.24);
+    f.type = "lowpass";
+    f.frequency.value = 1400;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(f); f.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + 0.32);
+  });
+  // nova chance: arpejo rápido subindo + um brilho agudo no fim
+  [659.25, 783.99, 987.77, 1318.51].forEach((freq, i) => {
+    const t = base + 0.66 + i * 0.07;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = i === 3 ? "triangle" : "sine";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(i === 3 ? 0.22 : 0.18, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (i === 3 ? 0.6 : 0.2));
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + (i === 3 ? 0.62 : 0.22));
+  });
+}
+
 /** Click suave de avanço entre lâminas (Imersão). */
 export function playClick(): void {
   const c = ac();

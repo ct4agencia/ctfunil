@@ -28,6 +28,10 @@ const PARAMS_RASTREIO = [
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id",
   "xcod", "sck", "src",
   "fbclid", "gclid", "ttclid", "ctwa_clid", "source_id",
+  // id do lead na DataCrazy (botão do fluxo: ?lid={id|leadId}). Passa pela
+  // presell e pelo redirect até a roleta, que o usa para saber se a lead já
+  // resgatou o prêmio. É um id interno, sem dado pessoal.
+  "lid",
 ];
 
 /**

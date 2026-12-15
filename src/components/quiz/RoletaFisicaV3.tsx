@@ -328,8 +328,11 @@ export default function RoletaFisicaV3({
       const medidas = encaixe.linhas.map((ln) => ({ ln, fs: encaixe.fontSize, largura: medir(ln, encaixe.fontSize) }));
       const largura = Math.max(...medidas.map((m) => m.largura));
 
-      // borda externa do bloco em 0.8R → centro meia largura antes
-      ctx.translate(R * 0.8 - largura / 2, 0);
+      // borda externa do bloco em 0.8R → centro meia largura antes. Rótulo curto
+      // ("PERDEU A VEZ") ficava colado na borda e parecia torto: quando sobra
+      // espaço, o centro vai para o meio da faixa do texto (0.3R a 0.8R). Os
+      // longos, que já enchem a faixa, continuam onde estavam.
+      ctx.translate(Math.min(R * 0.8 - largura / 2, R * 0.55), 0);
       ctx.rotate(((segments[i].labelRotacao || 0) * Math.PI) / 180);
       ctx.textAlign = "center";
 
