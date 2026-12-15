@@ -249,8 +249,16 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
   const destino = linkSeguro(step.winCtaUrl, step.winCtaMensagem);
   const textoPrevia = destino ? `Prévia: aqui a pessoa iria para ${destino}` : "Prévia: aqui a pessoa iria para a próxima etapa.";
   const [avisoPrevia, setAvisoPrevia] = useState("");
+  // Resgate já feito neste aparelho: quem clicou no botão do prêmio (que abre o
+  // WhatsApp com a mensagem pronta) não vê o popup de novo ao voltar à página —
+  // sem isso a lead clicava outra vez e mandava a mensagem de novo.
+  const chaveResgate = `cdb-rl-resgate-${step.id}`;
+  const [resgatado, setResgatado] = useState(false);
   const navegar = () => {
     if (destino) {
+      if (step.lockReplay && !ctx.preview) {
+        try { localStorage.setItem(chaveResgate, String(Date.now())); } catch { /* noop */ }
+      }
       // saída do funil (checkout, WhatsApp): avisa a Meta, como o bloco botão
       fireMetaEvent("InitiateCheckout");
       window.location.assign(comRastreio(destino));
@@ -388,11 +396,16 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
       if (!raw) return;
       const { w, ts } = JSON.parse(raw);
       if (typeof w === "number" && Date.now() - Number(ts) < 24 * 3600 * 1000) {
+        // já clicou no botão do prêmio nas últimas 24 h? então não reabre o
+        // popup nem a contagem de redirecionamento: mostra o aviso de resgatado
+        const resg = Number(localStorage.getItem(chaveResgate) || 0);
+        const jaResgatou = resg > 0 && Date.now() - resg < 24 * 3600 * 1000;
         setTimeout(() => {
           setInstant(true);
           setRotation(360 * 6 - w * seg);
           setDone(true);
-          startRedirect();
+          if (jaResgatou) setResgatado(true);
+          else startRedirect();
         }, 0);
       }
     } catch { /* noop */ }
@@ -542,6 +555,17 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
               ) : null}
             </motion.div>
           ) : null}
+          {/* Resgate já feito: no lugar do popup, um aviso sem botão — o próximo
+              passo é a conversa no WhatsApp, não um novo clique aqui. */}
+          {done && popupOn && resgatado ? (
+            <motion.div key="resgatado" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+              role="status"
+              className={`mt-6 rounded-2xl p-5 text-center shadow-xl ${step.popupBg ? "" : "bg-white"}`}
+              style={step.popupBg ? { background: step.popupBg, color: step.popupText || "#ffffff" } : undefined}>
+              <p className={`text-lg font-bold ${step.popupBg ? "" : "text-[var(--q-primary-dark)]"}`}>✅ Seu presente já foi resgatado!</p>
+              <p className={`mt-1 text-sm ${step.popupBg ? "opacity-90" : "text-neutral-600"}`}>Confira seu WhatsApp para continuar.</p>
+            </motion.div>
+          ) : null}
         </AnimatePresence>
 
         {/* Botão LOGO ABAIXO da roleta (ctaBelow). Some na vitória quando há
@@ -642,7 +666,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
           O fundo escuro fecha o resto da tela para o prêmio ser a única coisa
           legível no momento em que o visitante decide continuar. */}
       <AnimatePresence>
-        {popupOn && done ? (
+        {popupOn && done && !resgatado ? (
           <motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-6 backdrop-blur-sm"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
