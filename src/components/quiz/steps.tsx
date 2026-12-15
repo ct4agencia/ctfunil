@@ -158,10 +158,24 @@ function contrastText(hex?: string): string {
 }
 
 // ── Roleta ────────────────────────────────────────────────────────
+/** Emoji dentro do rótulo SVG com fonte de emoji COLORIDO e U+FE0F: herdando a
+ *  fonte do texto, alguns aparelhos usavam um emoji monocromático pintado com o
+ *  `fill` da fatia — o 🔥 saía preto em vez do colorido do WhatsApp. */
+const FONTE_EMOJI = `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+function comEmojiColorido(texto: string): React.ReactNode {
+  const partes = texto.split(/(\p{Extended_Pictographic}️?)/u);
+  if (partes.length === 1) return texto;
+  return partes.map((p, k) => /\p{Extended_Pictographic}/u.test(p)
+    ? <tspan key={k} style={{ fontFamily: FONTE_EMOJI }}>{p.endsWith("️") ? p : `${p}️`}</tspan>
+    : p);
+}
+
 export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepCtx }) {
   const [spinning, setSpinning] = useState(false);
   const [done, setDone] = useState(false);
   const [spinCount, setSpinCount] = useState(0);
+  // popup "Tente novamente": abre quando o 1º giro para na fatia de tentativa
+  const [retryPopup, setRetryPopup] = useState(false);
   const spinTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // rótulos das fatias: maior corpo que cabe, medido na fonte que o SVG herdou
   const svgRoleta = useRef<SVGSVGElement>(null);
@@ -235,8 +249,16 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
   const destino = linkSeguro(step.winCtaUrl, step.winCtaMensagem);
   const textoPrevia = destino ? `Prévia: aqui a pessoa iria para ${destino}` : "Prévia: aqui a pessoa iria para a próxima etapa.";
   const [avisoPrevia, setAvisoPrevia] = useState("");
+  // Resgate já feito neste aparelho: quem clicou no botão do prêmio (que abre o
+  // WhatsApp com a mensagem pronta) não vê o popup de novo ao voltar à página —
+  // sem isso a lead clicava outra vez e mandava a mensagem de novo.
+  const chaveResgate = `cdb-rl-resgate-${step.id}`;
+  const [resgatado, setResgatado] = useState(false);
   const navegar = () => {
     if (destino) {
+      if (step.lockReplay && !ctx.preview) {
+        try { localStorage.setItem(chaveResgate, String(Date.now())); } catch { /* noop */ }
+      }
       // saída do funil (checkout, WhatsApp): avisa a Meta, como o bloco botão
       fireMetaEvent("InitiateCheckout");
       window.location.assign(comRastreio(destino));
@@ -274,12 +296,18 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
     if (step.popupConfete !== false) void fireRouletteConfetti().catch(() => {});
   };
 
-  /** O primeiro giro controlado para no índice de tentativa; só o seguinte premia. */
+  /** O primeiro giro controlado para no índice de tentativa; só o seguinte premia.
+   *  Vale para QUALQUER resultado do 1º giro, não só o da fatia de tentativa: no
+   *  motor v3 a roda às vezes não vence o pino e volta uma fatia — e a fatia
+   *  antes do "Tente novamente" costuma ser o prêmio, que saía no 1º giro. */
   const finalizarGiro = (resultado = vencedor) => {
-    if (hasRetrySpin && spinCount === 0 && resultado === retryIndex) {
+    if (hasRetrySpin && spinCount === 0) {
+      if (resultado !== retryIndex) setVencedor(retryIndex!);
       setSpinCount(1);
       setSpinning(false);
       setDone(false);
+      // pausa curta: o lead VÊ o ponteiro em "tente novamente" antes do popup
+      spinTimer.current = setTimeout(() => setRetryPopup(true), 450);
       return;
     }
     celebrar(resultado);
@@ -287,6 +315,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
 
   const spin = () => {
     if (spinning || done) return;
+    setRetryPopup(false);
     setSpinning(true);
 
     const primeiroGiroDeTentativa = hasRetrySpin && spinCount === 0;
@@ -367,11 +396,16 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
       if (!raw) return;
       const { w, ts } = JSON.parse(raw);
       if (typeof w === "number" && Date.now() - Number(ts) < 24 * 3600 * 1000) {
+        // já clicou no botão do prêmio nas últimas 24 h? então não reabre o
+        // popup nem a contagem de redirecionamento: mostra o aviso de resgatado
+        const resg = Number(localStorage.getItem(chaveResgate) || 0);
+        const jaResgatou = resg > 0 && Date.now() - resg < 24 * 3600 * 1000;
         setTimeout(() => {
           setInstant(true);
           setRotation(360 * 6 - w * seg);
           setDone(true);
-          startRedirect();
+          if (jaResgatou) setResgatado(true);
+          else startRedirect();
         }, 0);
       }
     } catch { /* noop */ }
@@ -407,7 +441,9 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
               // "Fatia parada": mesma conta do motor interativa
               anguloInicial={-((step.initialIndex ?? 0) * seg)}
               quasePassa={step.quasePassa !== false}
-              hesitacao={step.hesitacao ?? 0}
+              /* no giro de tentativa a hesitação fica ≤ 0: com o drama no
+                 máximo a roda podia morrer no pino e voltar para o prêmio */
+              hesitacao={hasRetrySpin && spinCount === 0 ? Math.min(0, step.hesitacao ?? 0) : (step.hesitacao ?? 0)}
             />
           </div>
         ) : interativa ? (
@@ -465,14 +501,14 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
                   // maior corpo que cabe na fatia, com o tamanho da fatia (ou
                   // da lâmina) como teto — regra única em roleta-texto.ts
                   const { linhas: ls, fontSize: fs } = encaixes[i] ?? { linhas: [s.label], fontSize: 11 };
-                  const fill = contrastText(s.color);
+                  const fill = s.labelCor || contrastText(s.color);
                   // pilha de N linhas centralizada: sobe metade da altura total
                   const dy0 = ls.length === 1 ? "0" : `${-((ls.length - 1) * ENTRELINHA / 2)}em`;
                   return (
                     <text key={`t${i}`} x={tx} y={ty} textAnchor="middle" dominantBaseline="middle"
                       transform={`rotate(${i * seg} ${tx} ${ty})`}
                       fontSize={fs} fontWeight={800} fill={fill}>
-                      {ls.length === 1 ? ls[0] : ls.map((l, j) => <tspan key={j} x={tx} dy={j === 0 ? dy0 : `${ENTRELINHA}em`}>{l}</tspan>)}
+                      {ls.length === 1 ? comEmojiColorido(ls[0]) : ls.map((l, j) => <tspan key={j} x={tx} dy={j === 0 ? dy0 : `${ENTRELINHA}em`}>{comEmojiColorido(l)}</tspan>)}
                     </text>
                   );
                 })}
@@ -519,6 +555,17 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
               ) : null}
             </motion.div>
           ) : null}
+          {/* Resgate já feito: no lugar do popup, um aviso sem botão — o próximo
+              passo é a conversa no WhatsApp, não um novo clique aqui. */}
+          {done && popupOn && resgatado ? (
+            <motion.div key="resgatado" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+              role="status"
+              className={`mt-6 rounded-2xl p-5 text-center shadow-xl ${step.popupBg ? "" : "bg-white"}`}
+              style={step.popupBg ? { background: step.popupBg, color: step.popupText || "#ffffff" } : undefined}>
+              <p className={`text-lg font-bold ${step.popupBg ? "" : "text-[var(--q-primary-dark)]"}`}>✅ Seu presente já foi resgatado!</p>
+              <p className={`mt-1 text-sm ${step.popupBg ? "opacity-90" : "text-neutral-600"}`}>Confira seu WhatsApp para continuar.</p>
+            </motion.div>
+          ) : null}
         </AnimatePresence>
 
         {/* Botão LOGO ABAIXO da roleta (ctaBelow). Some na vitória quando há
@@ -529,7 +576,6 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
           <div className="mx-auto mt-6 w-full max-w-xs">
             {!done ? (
               <>
-                {hasRetrySpin && spinCount > 0 && !spinning ? <p className="mb-3 text-center text-sm font-semibold text-[var(--q-primary-dark)]">Quase! Gire mais uma vez para revelar seu bônus.</p> : null}
                 <CtaButton onClick={spin} disabled={spinning} pulse={!spinning} cor={step.ctaCor}>{spinning ? "Girando..." : spinCount > 0 ? (step.retryCta ?? "Girar novamente") : step.cta}</CtaButton>
               </>
             ) : !step.autoAdvance && !popupOn ? (
@@ -537,12 +583,70 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
             ) : null}
           </div>
         ) : null}
-        {!step.ctaBelow && hasRetrySpin && spinCount > 0 && !spinning ? (
-          <p className="mt-4 text-center text-sm font-semibold text-[var(--q-primary-dark)]">
-            Quase! Gire mais uma vez para revelar seu bônus.
-          </p>
-        ) : null}
       </StepShell>
+
+      {/* POPUP "TENTE NOVAMENTE" — o 1º giro cai de propósito na fatia de
+          tentativa. O popup vira a "derrota" em quase-vitória: selo de ÚLTIMA
+          CHANCE, emoji tremendo e botão que já dispara o 2º giro.
+          Botão laranja/amarelo e NÃO a cor do botão de prêmio: verde lê como
+          "ganhou", e aqui o lead ainda não ganhou nada. Pulso próprio (7% +
+          anel): os 3% do `fx-pulse` passavam despercebidos, e aqui o pulso é
+          o que chama o 2º clique. */}
+      <AnimatePresence>
+        {retryPopup && !spinning && !done ? (
+          <motion.div
+            key="retry"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-6 backdrop-blur-sm"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          >
+            <motion.div
+              role="dialog" aria-modal="true" aria-labelledby={`retry-tit-${step.id}`}
+              className="relative w-full max-w-[330px] overflow-hidden rounded-3xl px-6 pb-7 pt-8 text-center shadow-2xl"
+              style={{ background: step.popupBg || "var(--q-primary)", color: step.popupText || "#ffffff" }}
+              initial={reduzMovimento ? { opacity: 0 } : { scale: 0.6, rotate: -4 }}
+              animate={reduzMovimento ? { opacity: 1 } : { scale: 1, rotate: 0 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 16 }}
+            >
+              <motion.span
+                className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-wide shadow"
+                style={{ color: step.popupBg || "var(--q-primary)" }}
+                animate={reduzMovimento ? {} : { scale: [1, 1.08, 1] }}
+                transition={{ duration: 1.2, repeat: Infinity }}
+              >🔥 Última chance · 1 giro restante</motion.span>
+              <motion.div
+                aria-hidden
+                className="mx-auto mt-6 text-5xl leading-none"
+                animate={reduzMovimento ? {} : { rotateZ: [0, -12, 12, -8, 8, 0] }}
+                transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 1.3 }}
+              >😱</motion.div>
+              <p id={`retry-tit-${step.id}`} className="mt-3 text-2xl font-black uppercase leading-tight tracking-tight">
+                <RichText text={interp(step.retryTitle || "Tente novamente", ctx)} />
+              </p>
+              <p className="mt-2 text-sm font-medium leading-snug opacity-95">
+                <RichText text={interp(step.retryBody || "Você ainda tem uma última chance", ctx)} />
+              </p>
+              <motion.button
+                type="button"
+                onClick={spin}
+                className="fx-shine relative mt-5 w-full overflow-hidden rounded-2xl px-4 py-4 text-[15px] font-black uppercase leading-tight tracking-tight"
+                style={{
+                  background: step.retryBtnBg || "linear-gradient(180deg,#ffd23f 0%,#ff9f1c 55%,#f57c00 100%)",
+                  color: step.retryBtnText || "#2a1600",
+                }}
+                animate={reduzMovimento ? {} : {
+                  scale: [1, 1.07, 1],
+                  boxShadow: ["0 0 0 0 rgba(255,159,28,.65)", "0 0 0 14px rgba(255,159,28,0)", "0 0 0 0 rgba(255,159,28,0)"],
+                }}
+                transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+                whileTap={{ scale: 0.96 }}
+              >
+                {step.retryCta || "Clique aqui para girar novamente"}
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Rodapé sticky (padrão, quando não é ctaBelow). Mesma regra: com o popup
           ligado, quem leva adiante é o botão dele. */}
@@ -562,7 +666,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
           O fundo escuro fecha o resto da tela para o prêmio ser a única coisa
           legível no momento em que o visitante decide continuar. */}
       <AnimatePresence>
-        {popupOn && done ? (
+        {popupOn && done && !resgatado ? (
           <motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-6 backdrop-blur-sm"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

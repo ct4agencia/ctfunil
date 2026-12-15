@@ -123,6 +123,12 @@ export interface RouletteSegment {
    * curtos: um tamanho único obriga a encolher todos por causa de um.
    */
   labelSize?: number;
+  /**
+   * Cor do texto DESTA fatia. Sem valor, cada motor decide como sempre (v3:
+   * branco, ou vinho na fatia creme; clássico: contraste automático). Existe
+   * para fatia clara no v3, onde o branco sumia — ex.: cinza com texto preto.
+   */
+  labelCor?: string;
   /** copy do popup SÓ deste prêmio; sem valor, cai no winTitle/winBody da lâmina.
    *  Espelha a raspadinha (`premio.popupTitle || step.winTitle`) e só faz
    *  diferença no modo "random" — no "always" existe um vencedor só. */
@@ -224,6 +230,14 @@ export interface RouletteStep extends BaseStep {
   retryIndex?: number;
   /** Texto do botão que libera o segundo giro. */
   retryCta?: string;
+  /** Título do popup que aparece quando o 1º giro cai na fatia de tentativa. */
+  retryTitle?: string;
+  /** Texto do popup de tentativa. */
+  retryBody?: string;
+  /** Fundo do botão do popup de tentativa (cor ou gradiente). Ausente = laranja/amarelo. */
+  retryBtnBg?: string;
+  /** Cor do texto do botão do popup de tentativa. Ausente = marrom escuro. */
+  retryBtnText?: string;
   /**
    * Link do botão do resultado (no popup ou na própria lâmina). Só HTTPS: o
    * funil usa `linkSeguro` (link-seguro.ts) e ignora qualquer outro. Sem link,

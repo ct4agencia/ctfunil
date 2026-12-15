@@ -425,6 +425,30 @@ export default function StepEditor({ step, onChange, ultimaEtapa }: { step: Step
             </Field>
           ) : null}
 
+          {/* POPUP "TENTE NOVAMENTE" — abre quando o 1º giro para na fatia acima;
+              o botão dele já dispara o 2º giro. */}
+          {s.mode === "retry" ? (
+            <div className="rounded-xl border border-orange-200 bg-orange-50/50 p-3">
+              <p className="mb-2 text-[11px] leading-snug text-neutral-600">
+                <b>Popup &quot;Tente novamente&quot;</b>: aparece quando o 1º giro para na fatia acima. O botão dele já gira de novo,
+                agora no prêmio. Fundo e texto seguem as cores do popup de prêmio.
+              </p>
+              <Grid>
+                <Field label="Título do popup"><Text value={s.retryTitle} onChange={(v) => p({ retryTitle: v || undefined } as Partial<Step>)} placeholder="Tente novamente" /></Field>
+                <Field label="Texto do popup"><Text value={s.retryBody} onChange={(v) => p({ retryBody: v || undefined } as Partial<Step>)} placeholder="Você ainda tem uma última chance" /></Field>
+                <Field label="Botão do popup"><Text value={s.retryCta} onChange={(v) => p({ retryCta: v || undefined } as Partial<Step>)} placeholder="Clique aqui para girar novamente" /></Field>
+                <Field label="Cor do botão (vazio = laranja)">
+                  <div className="flex items-center gap-2">
+                    <ColorField value={s.retryBtnBg || "#ff9f1c"} onChange={(v) => p({ retryBtnBg: v } as Partial<Step>)} className="h-9 w-10 shrink-0" label="Cor do botão do popup Tente novamente" />
+                    {s.retryBtnBg ? (
+                      <button type="button" onClick={() => p({ retryBtnBg: undefined } as Partial<Step>)} className="text-[11px] text-neutral-500 underline">voltar ao laranja</button>
+                    ) : null}
+                  </div>
+                </Field>
+              </Grid>
+            </div>
+          ) : null}
+
           {/* O tipo muda só a ANIMAÇÃO: sorteio, trava de 24 h e prêmios são os
               mesmos nos dois motores. */}
 
@@ -692,6 +716,8 @@ export default function StepEditor({ step, onChange, ultimaEtapa }: { step: Step
                     <span className={`text-[9px] font-bold uppercase leading-none ${s.winningIndex === i ? "text-emerald-700" : "text-neutral-400"}`}>prêmio</span>
                   </label>
                   <ColorField value={seg.color} onChange={(v) => patchSeg(i, { color: v })} className="h-8 w-9" label="Cor da fatia" />
+                  {/* cor do TEXTO desta fatia; vazio = a de sempre do motor */}
+                  <ColorField value={seg.labelCor || "#ffffff"} onChange={(v) => patchSeg(i, { labelCor: v })} className="h-8 w-9" label="Cor do texto da fatia" />
                   <input className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm" value={seg.label} onChange={(e) => patchSeg(i, { label: e.target.value })} />
                   {/* Emoji do POPUP deste prêmio. Já existia no dado (era como o
                       🎁 chegou lá), mas não tinha campo — para trocá-lo era
