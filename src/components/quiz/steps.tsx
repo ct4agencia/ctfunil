@@ -260,6 +260,22 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
   const [checando, setChecando] = useState(() =>
     !!step.resgateCampo && !ctx.preview && typeof window !== "undefined"
     && !!new URLSearchParams(window.location.search).get("lid"));
+  // "Girou a roleta" no CRM (UPSELL_ROLETA_GIROU_EM, etapa do relatório de
+  // upsell): no 1º toque em girar, só na roleta ligada ao CRM (`resgateCampo`),
+  // com `?lid=` e fora do preview. Vai em segundo plano: se falhar, o giro segue.
+  const giroAvisado = useRef(false);
+  const avisarGiro = () => {
+    if (giroAvisado.current || !step.resgateCampo || ctx.preview || typeof window === "undefined") return;
+    const lid = new URLSearchParams(window.location.search).get("lid");
+    if (!lid) return;
+    giroAvisado.current = true;
+    void fetch("/api/roleta-giro", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lid }),
+      keepalive: true,
+    }).catch(() => { /* sem resposta: o giro não depende disto */ });
+  };
   const navegar = () => {
     if (destino) {
       // saída do funil (checkout, WhatsApp): avisa a Meta, como o bloco botão
@@ -323,6 +339,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
   const spin = () => {
     // `checando`: ainda perguntando ao CRM se a lead já resgatou (menos de 1 s)
     if (spinning || done || checando) return;
+    if (spinCount === 0) avisarGiro();
     setRetryPopup(false);
     setSpinning(true);
 

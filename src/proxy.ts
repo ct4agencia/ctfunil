@@ -12,8 +12,9 @@ const OFFICIAL_WRITE_APIS = new Set(["/api/assistant", "/api/upload", "/api/rese
  * Repasses dos funis que o painel aceita mesmo sem registrar eventos: não
  * gravam no banco, só encaminham ao webhook cadastrado no funil (27/11/2026,
  * "Chegou no pitch" e "% da VSL" ao DataCrazy). Veja api/funnel-vsl-webhook.
+ * O api/roleta-giro grava na DataCrazy que a lead girou a roleta (16/12/2026).
  */
-const OFFICIAL_FUNNEL_RELAYS = new Set(["/api/funnel-vsl-webhook"]);
+const OFFICIAL_FUNNEL_RELAYS = new Set(["/api/funnel-vsl-webhook", "/api/roleta-giro"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
