@@ -442,7 +442,7 @@ export default function RoletaFisicaV3({
   const girar = useCallback(() => {
     if (girandoRef.current) return;
     girandoRef.current = true;
-    garantirAudio();
+    try { garantirAudio(); } catch { /* sem áudio: gira mudo */ }
 
     const PASS = quasePassa;
     /* O CHECK da fatia decide o prêmio — sempre, nos dois modos. Por isso, no
@@ -498,7 +498,11 @@ export default function RoletaFisicaV3({
       }, 16);
 
       const passed = rotRef.current > boundary;
-      if (passed) { if (somDeVitoria) winSound(); } else almostSound();
+      /* o som é enfeite: se o áudio do aparelho falhar, o aviso de fim (onFim)
+         precisa sair mesmo assim, senão a roda para e a tela não anda */
+      try {
+        if (passed) { if (somDeVitoria) winSound(); } else almostSound();
+      } catch { /* segue sem som */ }
       /* quem NÃO passou fica no prêmio anterior — a lâmina precisa saber qual,
          senão o pop-up celebraria um prêmio que a roda não entregou */
       onFim(passed ? idx : (idx + 1) % N);
@@ -527,7 +531,7 @@ export default function RoletaFisicaV3({
         if (Math.abs(v) < 5) acc += -v * 1.6;      // cauda suave: morre devagarinho
         const vPrev = v;
         v += acc * dt;
-        if (vPrev > 0 && v <= 0 && Math.abs(x) < HILL_W) thudSound(); // pino segurou
+        if (vPrev > 0 && v <= 0 && Math.abs(x) < HILL_W) { try { thudSound(); } catch { /* mudo */ } } // pino segurou
         rotRef.current += v * dt;
         x = rotRef.current - boundary;
         if (x > 56) { rotRef.current = boundary + 56; v = 0; }   // seguranças
@@ -541,7 +545,7 @@ export default function RoletaFisicaV3({
       const k1 = Math.floor(phase(prevRot));
       const k2 = Math.floor(phase(rotRef.current));
       if (k2 > k1 && speed > 0) {
-        tickSound(0.25 + Math.min(0.75, speed / 1100));
+        try { tickSound(0.25 + Math.min(0.75, speed / 1100)); } catch { /* mudo */ }
         flapVRef.current += Math.min(520, speed * 1.2);
       }
 

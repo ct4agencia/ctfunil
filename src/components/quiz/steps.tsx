@@ -315,6 +315,29 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
     if (step.popupConfete !== false) void fireRouletteConfetti().catch(() => {});
   };
 
+  /* Giro de tentativa LEMBRADO no aparelho por 24 h (como a trava do prêmio).
+     Antes, cada visita recomeçava do zero: quem fechava no "Tente novamente" e
+     reabria o link do WhatsApp caía de novo na tentativa, e achava que a roleta
+     não funcionava (reclamação de uma lead em 16/12/2026). Agora volta direto ao giro que
+     premia. Nunca no preview: o "Reiniciar" do construtor precisa do giro de
+     tentativa. Sem localStorage (navegador fechado), segue como antes. */
+  const chaveTentativa = `cdb-rt-${step.id}`;
+  const lembrarTentativa = () => {
+    if (ctx.preview || typeof window === "undefined") return;
+    try { localStorage.setItem(chaveTentativa, String(Date.now())); } catch { /* noop */ }
+  };
+  useEffect(() => {
+    if (!hasRetrySpin || ctx.preview || typeof window === "undefined") return;
+    try {
+      const ts = Number(localStorage.getItem(chaveTentativa));
+      // no efeito, e não no useState: o servidor renderiza "GIRAR AGORA", e ler
+      // o aparelho já na 1ª renderização quebraria a hidratação do botão
+      // (setTimeout: mesmo jeito da trava do prêmio, logo abaixo)
+      if (ts && Date.now() - ts < 24 * 3600 * 1000) setTimeout(() => setSpinCount((n) => Math.max(n, 1)), 0);
+    } catch { /* noop */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /** O primeiro giro controlado para no índice de tentativa; só o seguinte premia.
    *  Vale para QUALQUER resultado do 1º giro, não só o da fatia de tentativa: no
    *  motor v3 a roda às vezes não vence o pino e volta uma fatia — e a fatia
@@ -323,6 +346,7 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
     if (hasRetrySpin && spinCount === 0) {
       if (resultado !== retryIndex) setVencedor(retryIndex!);
       setSpinCount(1);
+      lembrarTentativa();
       setSpinning(false);
       setDone(false);
       // pausa curta: o lead VÊ o ponteiro em "tente novamente" antes do popup
@@ -339,7 +363,9 @@ export function RouletteStepView({ step, ctx }: { step: RouletteStep; ctx: StepC
   const spin = () => {
     // `checando`: ainda perguntando ao CRM se a lead já resgatou (menos de 1 s)
     if (spinning || done || checando) return;
-    if (spinCount === 0) avisarGiro();
+    // 1º toque DESTA visita (a ref segura o resto): quem volta com o giro de
+    // tentativa já feito também avisa; a rota não regrava no mesmo dia
+    avisarGiro();
     setRetryPopup(false);
     setSpinning(true);
 
