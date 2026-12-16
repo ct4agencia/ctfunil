@@ -1,5 +1,5 @@
 "use client";
-import { getVslIframeUrl } from "@/lib/workspace-vsl-preview";
+import { getVslIframeUrl, getVslPreviewEmbed } from "@/lib/workspace-vsl-preview";
 import CatalogBlock, { AdvancedField, VideoIntroduction } from "./CatalogBlocks";
 
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
@@ -72,6 +72,7 @@ export interface LayersCtx {
   stepId: string;
   preview?: boolean;
   previewVideoSeconds?: number;
+  configuredPreview?: boolean;
   hasFields: boolean;
   submitting: boolean;
   submitFields: (destination?: string) => void;
@@ -403,8 +404,8 @@ function ButtonBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   // revealAt: botão de checkout só aparece após N segundos (pitch da VSL)
   const revealAt = editing ? 0 : Number(c.revealAt) || 0;
   const usesVideoClock = c.revealClock === "video" && revealAt > 0;
-  const liveClock = useTempoVsl(!ctx.preview && usesVideoClock);
-  const videoSeconds = usesVideoClock ? (ctx.preview ? ctx.previewVideoSeconds : liveClock.segundos) : undefined;
+  const liveClock = useTempoVsl((!ctx.preview || ctx.configuredPreview) && usesVideoClock, ctx.configuredPreview);
+  const videoSeconds = usesVideoClock ? (ctx.preview && !ctx.configuredPreview ? ctx.previewVideoSeconds : liveClock.segundos) : undefined;
   const showCountdown = !!c.countdown;
   const [reveal, setReveal] = useState(revealAt <= 0);
   const [remaining, setRemaining] = useState(revealAt);
@@ -669,14 +670,14 @@ function RankingBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   /* O relógio é o do VÍDEO — pausou, a posição para; adiantou, ela acompanha.
      Antes era `Date.now()` desde a montagem, e quem pausasse para atender o
      telefone via a posição despencar sozinha enquanto o vídeo estava parado. */
-  const { segundos, fonte } = useTempoVsl();
+  const { segundos, fonte } = useTempoVsl(true, ctx.configuredPreview);
   const videoSeconds = ctx.previewVideoSeconds;
   const elapsed = videoSeconds ?? segundos;
 
   /* No construtor já nasce visível: o canvas existe para conferir layout, e
      obedecer o relógio o esconderia atrás de minutos de espera. */
   const visivel = videoSeconds !== undefined ? elapsed >= revelarEm
-    : !!ctx.preview || revelarEm <= 0 || (fonte !== "esperando" && elapsed >= revelarEm);
+    : (!!ctx.preview && !ctx.configuredPreview) || revelarEm <= 0 || (fonte !== "esperando" && elapsed >= revelarEm);
 
   /* A posição sai do tempo, não de um contador próprio: assim ela é sempre
      coerente com o vídeo, mesmo depois de pausar, voltar ou recarregar. */
@@ -897,12 +898,12 @@ function DisclaimerBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
 
   /* Mesmo relógio do ranking: tempo de VÍDEO, com queda para tempo de página se
      o player não aparecer. Ver `relogio-vsl.ts`. */
-  const { segundos, fonte } = useTempoVsl();
+  const { segundos, fonte } = useTempoVsl(true, ctx.configuredPreview);
 
   const tempoSimulado = ctx.previewVideoSeconds;
   const elapsed = tempoSimulado ?? segundos;
   const visivel = tempoSimulado !== undefined ? elapsed >= revelarEm
-    : !!ctx.preview || revelarEm <= 0 || (fonte !== "esperando" && elapsed >= revelarEm);
+    : (!!ctx.preview && !ctx.configuredPreview) || revelarEm <= 0 || (fonte !== "esperando" && elapsed >= revelarEm);
 
   const progresso = Math.min(1, Math.max(0, (elapsed - revelarEm) / Math.max(1, fim - revelarEm)));
   const n = conta ? Math.round(de + (ate - de) * progresso) : de;
@@ -1064,21 +1065,25 @@ function EmbedBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
     playerFrame.current.focus({ preventScroll: true });
   }, [loadedPlayer]);
   const player = ctx.preview ? getVslIframeUrl(html) : undefined;
+  const realPreview = !!ctx.configuredPreview && !!player;
+  const renderHtml = realPreview ? getVslPreviewEmbed(html) : html;
   useEffect(() => {
     const el = ref.current;
-    if (!el || !html || ctx.preview) return;
-    el.innerHTML = html;
-    el.querySelectorAll("script").forEach((old) => {
+    if (!el || !renderHtml || (ctx.preview && !realPreview)) return;
+    el.innerHTML = renderHtml;
+    const scripts = Array.from(el.querySelectorAll("script")).map((old) => {
       const s = document.createElement("script");
       for (const a of Array.from(old.attributes)) s.setAttribute(a.name, a.value);
       if (!old.src) s.textContent = old.textContent;
       s.async = true;
       document.head.appendChild(s);
       old.remove();
+      return s;
     });
-    const detach = attachVslWatch({ funnelSlug: ctx.funnelSlug, html, disabled: ctx.preview });
-    return () => { el.innerHTML = ""; detach(); };
-  }, [html, ctx.funnelSlug, ctx.preview]);
+    const detach = attachVslWatch({ funnelSlug: ctx.funnelSlug, html: renderHtml, disabled: ctx.preview });
+    return () => { el.innerHTML = ""; scripts.forEach(script => script.remove()); detach(); };
+  }, [renderHtml, ctx.funnelSlug, ctx.preview, realPreview]);
+  if (realPreview) return <div ref={ref} data-vsl-preview-player className="mx-auto w-full overflow-hidden rounded-2xl shadow-2xl" />;
   if (player && loadedPlayer === player) return <iframe ref={playerFrame} title="Vídeo da campanha" src={player}
     className="mx-auto aspect-video w-full rounded-2xl bg-black" sandbox="allow-scripts allow-same-origin"
     referrerPolicy="origin" allow="fullscreen; encrypted-media; autoplay" allowFullScreen />;
@@ -1867,8 +1872,8 @@ export function Block({ layer, ctx, question, indice = 0 }: { layer: Layer; ctx:
   const revealAt = Number(layer.content.revealAt);
   const usesVideoClock = !edit && (layer.type === "text" || layer.type === "image") &&
     layer.content.revealClock === "video" && revealAt > 0;
-  const liveClock = useTempoVsl(!ctx.preview && usesVideoClock);
-  const videoSeconds = ctx.preview ? ctx.previewVideoSeconds : liveClock.segundos;
+  const liveClock = useTempoVsl((!ctx.preview || ctx.configuredPreview) && usesVideoClock, ctx.configuredPreview);
+  const videoSeconds = ctx.preview && !ctx.configuredPreview ? ctx.previewVideoSeconds : liveClock.segundos;
   if (usesVideoClock && videoSeconds !== undefined && videoSeconds < revealAt) {
     return null;
   }

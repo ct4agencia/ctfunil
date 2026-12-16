@@ -26,7 +26,8 @@ import { linkSeguro } from "@/lib/quiz/link-seguro";
 import { prefereMenosMovimento } from "@/lib/quiz/motion";
 import { clarear, fundoEscuroTema, gradienteTema, rgbDe } from "@/lib/quiz/resina";
 // relógio da VSL: revela pelo tempo do VÍDEO, com queda para tempo de página
-import { useRevelado } from "@/lib/quiz/relogio-vsl";
+import { useRevelado, useTempoVsl } from "@/lib/quiz/relogio-vsl";
+import { getVslPreviewEmbed } from "@/lib/workspace-vsl-preview";
 // leva utm/xcod/sck da página para o checkout
 import { comRastreio } from "@/lib/quiz/rastreio";
 
@@ -56,6 +57,7 @@ export interface ResinaVSLProps {
   /** segundos até revelar o CTA; 0 mostra desde o início */
   revelarEm?: number;
   tempoSimulado?: number;
+  configuredPreview?: boolean;
 
   textoEspera?: string;
   /** chamada ACIMA do player — diz o que assistir antes de o vídeo começar */
@@ -207,7 +209,7 @@ function SeloGarantia({ dias = 7 }: { dias?: number }) {
 
 export default function ResinaVSL({
   cor = "#0284c7", fundo, ctaCor,
-  embedHtml, preview = false, cta, checkoutUrl, revelarEm = 0, tempoSimulado,
+  embedHtml, preview = false, cta, checkoutUrl, revelarEm = 0, tempoSimulado, configuredPreview = false,
   textoEspera = "⏳ Assista o vídeo para liberar o acesso…",
   headline, alertas = [], topo,
   selosImagem, rodape, termosUrl, privacidadeUrl, garantiaTitulo, garantiaImagem, pagamentosImagem,
@@ -233,7 +235,10 @@ export default function ResinaVSL({
      botão de compra surgir antes do pitch — o oposto do que a revelação por
      tempo existe para fazer. Ver `relogio-vsl.ts`. */
   const revelado = useRevelado(revelarEm, preview);
-  const mostraCta = tempoSimulado === undefined ? revelado : tempoSimulado >= revelarEm;
+  const { segundos } = useTempoVsl(configuredPreview, true);
+  const tempo = configuredPreview ? segundos : tempoSimulado;
+  const mostraCta = tempo === undefined ? revelado : tempo >= revelarEm;
+  const renderHtml = configuredPreview ? getVslPreviewEmbed(embedHtml) : embedHtml;
   /**
    * `dangerouslySetInnerHTML` NÃO executa <script> — é regra do React, e por
    * isso o player aparecia como um retângulo preto: o placeholder do VTurb
@@ -245,8 +250,8 @@ export default function ResinaVSL({
   const playerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = playerRef.current;
-    if (!el || !embedHtml) return;
-    el.innerHTML = embedHtml;
+    if (!el || !renderHtml) return;
+    el.innerHTML = renderHtml;
     /* Os scripts injetados são MARCADOS e removidos no cleanup. Sem isso, cada
        montagem deixava mais um player no <head> — no construtor, alternar entre
        etapas acumulava players de vídeo até a aba morrer, e o sintoma era a
@@ -267,7 +272,7 @@ export default function ResinaVSL({
       el.innerHTML = "";
       injetados.forEach((s) => s.remove());
     };
-  }, [embedHtml]);
+  }, [renderHtml]);
 
   useEffect(() => {
     const ts: ReturnType<typeof setTimeout>[] = [];
@@ -357,6 +362,7 @@ export default function ResinaVSL({
               colorido, e ele precisa vir da paleta para acompanhar o tema. */}
           <div
             ref={playerRef}
+            data-vsl-preview-player={configuredPreview || undefined}
             className="overflow-hidden rounded-2xl"
             style={{ boxShadow: `0 0 0 1px rgba(${rgbDe(cor)},.35), 0 18px 60px -12px rgba(${rgbDe(cor)},.55)` }}
           />

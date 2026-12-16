@@ -43,7 +43,7 @@ export type FonteTempo = "video" | "pagina" | "esperando";
  * há player. Quem revela conteúdo deve tratá-lo como "ainda não" — é o que
  * impede o CTA de piscar na tela antes de o player assumir o relógio.
  */
-export function useTempoVsl(enabled = true): { segundos: number; fonte: FonteTempo } {
+export function useTempoVsl(enabled = true, configuredPreview = false): { segundos: number; fonte: FonteTempo } {
   const [segundos, setSegundos] = useState(0);
   const [fonte, setFonte] = useState<FonteTempo>("esperando");
   const montadoEm = useRef(0);
@@ -53,12 +53,16 @@ export function useTempoVsl(enabled = true): { segundos: number; fonte: FonteTem
     montadoEm.current = Date.now();
 
     const ler = () => {
-      const inst = smartInstances()?.[0];
+      const previewPlayer = configuredPreview
+        ? document.querySelector<{ currentTime?: number } & Element>("[data-vsl-preview-player] vturb-smartplayer")
+        : null;
+      const inst = configuredPreview ? undefined : smartInstances()?.[0];
       // o elemento pode existir antes da instância; `tempoDoPlayer` cobre os dois
-      const temPlayer = !!inst || !!document.querySelector("vturb-smartplayer");
+      const temPlayer = configuredPreview ? !!previewPlayer : !!inst || !!document.querySelector("vturb-smartplayer");
 
       if (temPlayer) {
-        const t = tempoDoPlayer(inst ?? ({} as Parameters<typeof tempoDoPlayer>[0]));
+        const t = configuredPreview ? Number(previewPlayer?.currentTime ?? previewPlayer?.shadowRoot?.querySelector("video")?.currentTime ?? 0)
+          : tempoDoPlayer(inst ?? ({} as Parameters<typeof tempoDoPlayer>[0]));
         if (Number.isFinite(t) && t >= 0) {
           setSegundos(t);
           setFonte("video");
@@ -79,7 +83,7 @@ export function useTempoVsl(enabled = true): { segundos: number; fonte: FonteTem
     ler();
     const iv = setInterval(ler, PASSO);
     return () => clearInterval(iv);
-  }, [enabled]);
+  }, [enabled, configuredPreview]);
 
   return { segundos, fonte };
 }

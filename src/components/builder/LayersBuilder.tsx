@@ -1980,7 +1980,7 @@ export default function LayersBuilder({ initial, initialStepId, localDraft, init
             stages={steps.map((item, index) => ({ value: item.id, label: `${index + 1}. ${item.title || "Etapa"}` }))}>
             {stageId => <LayersRunner key={stageId} funnel={funnel}
               startIndex={Math.max(0, steps.findIndex(item => item.id === stageId))} preview
-              simulateVideoTime />}
+              configuredPreview />}
           </ViewCurrentPage>}
         </div>
       </header>
@@ -2254,7 +2254,7 @@ export default function LayersBuilder({ initial, initialStepId, localDraft, init
           <CanvasErrorBoundary resetKey={`${selStep}-${nonce}`}>
             <LayersRunner previewWidth={getDevice(device).w}
               key={`${selStep}-${nonce}-${device}-${verResultado ? "ver" : "edit"}`}
-              funnel={funnel} startIndex={selStep} preview simulateVideoTime={verResultado}
+              funnel={funnel} startIndex={selStep} preview configuredPreview={verResultado}
               editor={verResultado ? undefined : { selectedId: selLayer || undefined, onSelect, onAction, onReorder }}
             />
           </CanvasErrorBoundary>

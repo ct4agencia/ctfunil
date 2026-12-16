@@ -1,6 +1,6 @@
 "use client";
 
-import { rankingVideoRange } from "@/lib/quiz/relogio-vsl";
+import { rankingVideoRange, useTempoVsl } from "@/lib/quiz/relogio-vsl";
 import { useContext, useEffect, useRef, useState } from "react";
 import { resolveLayerDestination } from "@/lib/quiz/layers/navigation";
 import { designNumber, typographyStyles } from "@/lib/quiz/layers/design";
@@ -100,7 +100,7 @@ const ALIGN: Record<string, string> = {
   "justify-start": "flex-start", "justify-center": "center", "justify-end": "flex-end",
 };
 
-type LayersRunnerProps = { funnel: Funnel; geo?: { estado?: string; cidade?: string }; startIndex?: number; preview?: boolean; editor?: LayersEdit; localPreviewRedirect?: string; previewWidth?: number; simulateVideoTime?: boolean };
+type LayersRunnerProps = { funnel: Funnel; geo?: { estado?: string; cidade?: string }; startIndex?: number; preview?: boolean; editor?: LayersEdit; localPreviewRedirect?: string; previewWidth?: number; simulateVideoTime?: boolean; configuredPreview?: boolean };
 
 export default function LayersRunner(props: LayersRunnerProps) {
   const design: InleadDesign = props.funnel.settings?.design || {};
@@ -120,7 +120,7 @@ export function LayersContent(props: LayersRunnerProps) {
   return <LayerStages {...props} steps={steps} />;
 }
 
-function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, editor, localPreviewRedirect, previewWidth, simulateVideoTime = false }: LayersRunnerProps & { steps: InleadStep[] }) {
+function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, editor, localPreviewRedirect, previewWidth, simulateVideoTime = false, configuredPreview = false }: LayersRunnerProps & { steps: InleadStep[] }) {
   const previewScroll = useContext(PreviewScrollContext);
   const prefersReducedMotion = useReducedMotion();
   const reducePreviewMotion = preview && prefersReducedMotion;
@@ -208,6 +208,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
   const isDesktopPreview = previewWidth == null ? previewDesktop : previewWidth >= 768;
   const presetVsl = (globalDesign as { presetTelas?: string }).presetTelas === "resina" &&
     (step as { tela?: string } | undefined)?.tela === "vsl";
+  const resultClock = useTempoVsl(configuredPreview && presetVsl, true);
   const videoLimit = preview && simulateVideoTime ? Math.max(0, ...(step?.layers ?? [])
     .flatMap(layer => {
       if (layer.design?.hidden || !matchesDisplay(layer, answers, fields)) return [];
@@ -414,7 +415,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
     design, name, setName,
     fields, setField: (k, v) => setFields((p) => ({ ...p, [k]: v })),
     estado: geo?.estado, cidade: geo?.cidade,
-    funnelSlug: funnel.slug, stepId: step.id, preview,
+    funnelSlug: funnel.slug, stepId: step.id, preview, configuredPreview,
     previewVideoSeconds: videoLimit > 0 ? videoSeconds : undefined,
     hasFields, submitting, submitFields: destination => submitFields(undefined, destination),
     previewWidth, answers, sdbFeedback, sdbDockedButton: dockedButton?.id, setAnswer: (id, answer) => {
@@ -1088,7 +1089,8 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
                 const antesDoBtn = (i: number) => iBtn0 < 0 || i < iBtn0;
 
                 const textoVisivel = (l: Layer) => l.type === "text" && semHtml(l.content?.text) &&
-                  (!preview || !simulateVideoTime || l.content.revealClock !== "video" || videoSeconds >= (Number(l.content.revealAt) || 0));
+                  (!preview || l.content.revealClock !== "video" ||
+                    (configuredPreview ? resultClock.segundos : simulateVideoTime ? videoSeconds : Infinity) >= (Number(l.content.revealAt) || 0));
                 const textosTopo = ls.filter((l, i) => textoVisivel(l) && antesDoBtn(i));
                 const textosGarantia = ls.filter((l, i) => textoVisivel(l) && !antesDoBtn(i));
 
@@ -1121,6 +1123,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
                     checkoutUrl={destino}
                     revelarEm={Number(btn?.content?.revealAt) || 0}
                     tempoSimulado={preview && simulateVideoTime ? videoSeconds : undefined}
+                    configuredPreview={configuredPreview}
                     alertas={alertas}
                     topo={disclaimers.map((l) => (
                       <Block key={l.id} layer={l} ctx={ctx} question={question} indice={0} />

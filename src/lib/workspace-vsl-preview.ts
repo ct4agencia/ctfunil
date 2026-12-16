@@ -28,6 +28,14 @@ export function getVslIframeUrl(html: string) {
   if (match) return `${playerOrigin}/${match[1]}/players/${match[2]}/v4/embed.html`;
 }
 
+export function getVslPreviewEmbed(html: string) {
+  const iframe = getVslIframeUrl(html);
+  if (!iframe) return "";
+  const script = iframe.replace(/embed\.html$/, "player.js");
+  const player = iframe.split("/")[5];
+  return `<vturb-smartplayer id="vid-${player}" style="display:block;margin:0 auto;width:100%;max-width:400px"></vturb-smartplayer><script src="${script}" async></script>`;
+}
+
 export function restoreMissingVsl(funnel: Funnel, sourceSlug: string): Funnel {
   const player = players.get(sourceSlug);
   if (!player || funnel.settings?.engine !== "layers") return funnel;
