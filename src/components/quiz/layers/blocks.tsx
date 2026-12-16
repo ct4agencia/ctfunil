@@ -389,6 +389,7 @@ function ImageBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
 
 // ─────────────────────────────── BUTTON ─────────────────────────────
 function ButtonBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
+  const editing = !!useContext(LayersEditContext);
   const c = layer.content;
   const reducedMotion = useReducedMotion();
   const destinationHintId = useId();
@@ -400,7 +401,7 @@ function ButtonBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
   const isExternal = typeof dest === "string" && /^https?:\/\//i.test(dest);
 
   // revealAt: botão de checkout só aparece após N segundos (pitch da VSL)
-  const revealAt = Number(c.revealAt) || 0;
+  const revealAt = editing ? 0 : Number(c.revealAt) || 0;
   const usesVideoClock = c.revealClock === "video" && revealAt > 0;
   const liveClock = useTempoVsl(!ctx.preview && usesVideoClock);
   const videoSeconds = usesVideoClock ? (ctx.preview ? ctx.previewVideoSeconds : liveClock.segundos) : undefined;
@@ -898,12 +899,12 @@ function DisclaimerBlock({ layer, ctx }: { layer: Layer; ctx: LayersCtx }) {
      o player não aparecer. Ver `relogio-vsl.ts`. */
   const { segundos, fonte } = useTempoVsl();
 
-  /* No construtor a faixa já nasce visível: o canvas existe para conferir
-     layout, e obedecer o relógio a esconderia atrás de 16 minutos de espera. */
-  const visivel = !!ctx.preview || revelarEm <= 0
-    || (fonte !== "esperando" && segundos >= revelarEm);
+  const tempoSimulado = ctx.previewVideoSeconds;
+  const elapsed = tempoSimulado ?? segundos;
+  const visivel = tempoSimulado !== undefined ? elapsed >= revelarEm
+    : !!ctx.preview || revelarEm <= 0 || (fonte !== "esperando" && elapsed >= revelarEm);
 
-  const progresso = Math.min(1, Math.max(0, (segundos - revelarEm) / Math.max(1, fim - revelarEm)));
+  const progresso = Math.min(1, Math.max(0, (elapsed - revelarEm) / Math.max(1, fim - revelarEm)));
   const n = conta ? Math.round(de + (ate - de) * progresso) : de;
 
   if (!visivel) return null;

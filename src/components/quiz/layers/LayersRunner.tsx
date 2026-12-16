@@ -206,13 +206,19 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
   ) : undefined;
   const importedLayout = step?.layers?.some(layer => layer.type === "html" && layer.content.importedDesign && !layer.design?.hidden);
   const isDesktopPreview = previewWidth == null ? previewDesktop : previewWidth >= 768;
+  const presetVsl = (globalDesign as { presetTelas?: string }).presetTelas === "resina" &&
+    (step as { tela?: string } | undefined)?.tela === "vsl";
   const videoLimit = preview && simulateVideoTime ? Math.max(0, ...(step?.layers ?? [])
     .flatMap(layer => {
       if (layer.design?.hidden || !matchesDisplay(layer, answers, fields)) return [];
       if ((layer.display?.device === "desktop" && isDesktopPreview === false) ||
           (layer.display?.device === "mobile" && isDesktopPreview === true)) return [];
       if (layer.type === "ranking") return [rankingVideoRange(layer.content.revealAt, layer.content.fimEm).end];
-      if (layer.content.revealClock === "video" && (layer.type === "button" || layer.type === "text" || layer.type === "image")) {
+      if (layer.type === "disclaimer") {
+        return [Number(layer.content.revealAt), Number(layer.content.vagasFimEm)];
+      }
+      const timedLayer = layer.type === "button" || layer.type === "text" || layer.type === "image";
+      if (timedLayer && (layer.content.revealClock === "video" || (presetVsl && layer.type === "button"))) {
         return [Number(layer.content.revealAt)];
       }
       return [];
@@ -1081,8 +1087,10 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
                 const iBtn0 = ls.findIndex((l) => l.type === "button");
                 const antesDoBtn = (i: number) => iBtn0 < 0 || i < iBtn0;
 
-                const textosTopo = ls.filter((l, i) => l.type === "text" && semHtml(l.content?.text) && antesDoBtn(i));
-                const textosGarantia = ls.filter((l, i) => l.type === "text" && semHtml(l.content?.text) && !antesDoBtn(i));
+                const textoVisivel = (l: Layer) => l.type === "text" && semHtml(l.content?.text) &&
+                  (!preview || !simulateVideoTime || l.content.revealClock !== "video" || videoSeconds >= (Number(l.content.revealAt) || 0));
+                const textosTopo = ls.filter((l, i) => textoVisivel(l) && antesDoBtn(i));
+                const textosGarantia = ls.filter((l, i) => textoVisivel(l) && !antesDoBtn(i));
 
                 /* O DISCLAIMER é bloco próprio e se desenha sozinho (faixa que
                    sangra até as bordas), então esta tela não precisa saber dele
@@ -1112,6 +1120,7 @@ function LayerStages({ funnel, steps, geo, startIndex = 0, preview = false, edit
                     cta={semHtml(btn?.content?.label) || "QUERO GARANTIR MINHA VAGA"}
                     checkoutUrl={destino}
                     revelarEm={Number(btn?.content?.revealAt) || 0}
+                    tempoSimulado={preview && simulateVideoTime ? videoSeconds : undefined}
                     alertas={alertas}
                     topo={disclaimers.map((l) => (
                       <Block key={l.id} layer={l} ctx={ctx} question={question} indice={0} />

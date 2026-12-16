@@ -2254,7 +2254,7 @@ export default function LayersBuilder({ initial, initialStepId, localDraft, init
           <CanvasErrorBoundary resetKey={`${selStep}-${nonce}`}>
             <LayersRunner previewWidth={getDevice(device).w}
               key={`${selStep}-${nonce}-${device}-${verResultado ? "ver" : "edit"}`}
-              funnel={funnel} startIndex={selStep} preview
+              funnel={funnel} startIndex={selStep} preview simulateVideoTime={verResultado}
               editor={verResultado ? undefined : { selectedId: selLayer || undefined, onSelect, onAction, onReorder }}
             />
           </CanvasErrorBoundary>

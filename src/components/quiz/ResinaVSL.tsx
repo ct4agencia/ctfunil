@@ -55,6 +55,7 @@ export interface ResinaVSLProps {
   checkoutUrl: string;
   /** segundos até revelar o CTA; 0 mostra desde o início */
   revelarEm?: number;
+  tempoSimulado?: number;
 
   textoEspera?: string;
   /** chamada ACIMA do player — diz o que assistir antes de o vídeo começar */
@@ -206,7 +207,7 @@ function SeloGarantia({ dias = 7 }: { dias?: number }) {
 
 export default function ResinaVSL({
   cor = "#0284c7", fundo, ctaCor,
-  embedHtml, preview = false, cta, checkoutUrl, revelarEm = 0,
+  embedHtml, preview = false, cta, checkoutUrl, revelarEm = 0, tempoSimulado,
   textoEspera = "⏳ Assista o vídeo para liberar o acesso…",
   headline, alertas = [], topo,
   selosImagem, rodape, termosUrl, privacidadeUrl, garantiaTitulo, garantiaImagem, pagamentosImagem,
@@ -231,7 +232,8 @@ export default function ResinaVSL({
      `setTimeout` desde a montagem: quem pausasse para atender o telefone via o
      botão de compra surgir antes do pitch — o oposto do que a revelação por
      tempo existe para fazer. Ver `relogio-vsl.ts`. */
-  const mostraCta = useRevelado(revelarEm, preview);
+  const revelado = useRevelado(revelarEm, preview);
+  const mostraCta = tempoSimulado === undefined ? revelado : tempoSimulado >= revelarEm;
   /**
    * `dangerouslySetInnerHTML` NÃO executa <script> — é regra do React, e por
    * isso o player aparecia como um retângulo preto: o placeholder do VTurb
